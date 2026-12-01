@@ -7,8 +7,5 @@ primaryPhone: 011 4 736 151 / 171
 fax: 011 4 795 110
 primaryEmail: powernet@powernet.lk
 mapsEmbedUrl: >-
-  <iframe
-  src="https://www.google.com/maps/embed?pb=!1m10!1m8!1m3!1d247.54755276526257!2d79.8748118674591!3d6.919169099999997!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2slk!4v1796132448529!5m2!1sen!2slk"
-  width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"
-  referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  https://www.google.com/maps/embed?pb=!1m10!1m8!1m3!1d247.54755276526257!2d79.8748118674591!3d6.919169099999997!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2slk!4v1796132448529!5m2!1sen!2slk
 mapsSearchUrl: https://maps.app.goo.gl/fiRJLK7obe4n2hed9
