@@ -35,6 +35,7 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script is:inline src="https://app.embed.im/snow.js" defer></script>
   </head>
   <body>
     <div id="initial-loader" class="loader-overlay">
@@ -141,6 +142,19 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
       if (document.readyState === 'interactive' || document.readyState === 'complete') {
         initBaseLayout();
       }
+
+      // keep embed.im snow overlay across ClientRouter swaps
+      document.addEventListener('astro:before-swap', (e: any) => {
+        const snow = document.getElementById('embedim--snow');
+        if (snow && e.newDocument?.body) {
+          e.newDocument.body.appendChild(snow);
+        }
+        document.querySelectorAll('head style').forEach((style) => {
+          if (style.textContent?.includes('embedim')) {
+            e.newDocument?.head?.appendChild(style.cloneNode(true));
+          }
+        });
+      });
     </script>
   </body>
 </html>
@@ -245,5 +259,25 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
   @keyframes pulse-dot {
     0%, 100% { transform: scale(0.4); opacity: 0.3; }
     50% { transform: scale(1); opacity: 1; }
+  }
+
+  /* snow overlay contrast on light sections */
+  #embedim--snow {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 10000 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+  }
+
+  #embedim--snow .embedim-snow {
+    background-color: #ffffff !important;
+    box-shadow: 0 0 4px rgba(15, 23, 42, 0.35), 0 0 1px rgba(15, 23, 42, 0.4) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #embedim--snow {
+      display: none !important;
+    }
   }
 </style>

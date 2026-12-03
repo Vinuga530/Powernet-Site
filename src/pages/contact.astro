@@ -62,7 +62,7 @@ hotlineEntries.sort((a, b) => a.data.order - b.data.order);
             <div class="office-meta">
               <div class="office-meta-row">
                 <span class="office-meta-label">Tel</span>
-                <a href={`tel:${company.primaryPhone.replace(/\s+/g, '')}`} class="office-meta-value">
+                <a href={`tel:${company.primaryPhone.split('/')[0].replace(/\s+/g, '')}`} class="office-meta-value">
                   {company.primaryPhone}
                 </a>
               </div>
