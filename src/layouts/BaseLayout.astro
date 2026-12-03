@@ -1,15 +1,18 @@
 ---
-import '../styles/global.css';
-import Header from '../components/global/Header.astro';
-import Footer from '../components/global/Footer.astro';
-import { ClientRouter } from 'astro:transitions';
+import "../styles/global.css";
+import Header from "../components/global/Header.astro";
+import Footer from "../components/global/Footer.astro";
+import { ClientRouter } from "astro:transitions";
 
 interface Props {
   title: string;
   description?: string;
 }
 
-const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-stop infrastructure partner." } = Astro.props;
+const {
+  title,
+  description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-stop infrastructure partner.",
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -22,20 +25,31 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
     <link rel="icon" type="image/png" href="/powernet-logo-coloured.png" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="shortcut icon" type="image/png" href="/powernet-logo-coloured.png" />
+    <link
+      rel="shortcut icon"
+      type="image/png"
+      href="/powernet-logo-coloured.png"
+    />
     <link rel="apple-touch-icon" href="/powernet-logo-coloured.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="msapplication-TileImage" content="/powernet-logo-coloured.png" />
+    <meta
+      name="msapplication-TileImage"
+      content="/powernet-logo-coloured.png"
+    />
     <meta name="theme-color" content="#ee1c25" />
     <meta name="generator" content={Astro.generator} />
-    
+
     <title>{title}</title>
     <meta name="description" content={description} />
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
     <script is:inline src="https://app.embed.im/snow.js" defer></script>
+    <script is:inline src="https://app.embed.im/sparkles.js" defer></script>
   </head>
   <body>
     <div id="initial-loader" class="loader-overlay">
@@ -50,24 +64,30 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
       <slot />
     </main>
     <Footer />
-    
+
     <script>
       /* loader dismissal */
       const hideLoader = () => {
-        const loader = document.getElementById('initial-loader');
-        if (loader && !loader.classList.contains('is-hidden')) {
-          loader.classList.add('is-hidden');
-          
-          document.querySelectorAll('.hero-section').forEach(el => el.classList.add('is-revealed'));
-          document.querySelectorAll('.header').forEach(el => el.classList.add('is-revealed'));
+        const loader = document.getElementById("initial-loader");
+        if (loader && !loader.classList.contains("is-hidden")) {
+          loader.classList.add("is-hidden");
+
+          document
+            .querySelectorAll(".hero-section")
+            .forEach((el) => el.classList.add("is-revealed"));
+          document
+            .querySelectorAll(".header")
+            .forEach((el) => el.classList.add("is-revealed"));
         }
       };
 
       const initBaseLayout = () => {
         /* hero image load check */
-        const heroImg = document.querySelector('.bg-img') as HTMLImageElement | null;
+        const heroImg = document.querySelector(
+          ".bg-img",
+        ) as HTMLImageElement | null;
         if (heroImg && !heroImg.complete) {
-          heroImg.addEventListener('load', hideLoader, { once: true });
+          heroImg.addEventListener("load", hideLoader, { once: true });
           setTimeout(hideLoader, 600);
         } else {
           hideLoader();
@@ -92,12 +112,15 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
 
           pendingBatch.forEach((el, i) => {
             const delay = i * STAGGER_MS;
-            (el as HTMLElement).style.setProperty('--stagger-delay', `${delay}ms`);
+            (el as HTMLElement).style.setProperty(
+              "--stagger-delay",
+              `${delay}ms`,
+            );
             // double-rAF so the CSS variable is applied before class triggers transition
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
-                el.classList.add('is-revealed');
-                el.classList.add('is-visible');
+                el.classList.add("is-revealed");
+                el.classList.add("is-visible");
               });
             });
           });
@@ -108,12 +131,12 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
 
         const observerOptions = {
           root: null,
-          rootMargin: '0px 0px -12% 0px',
-          threshold: 0.1
+          rootMargin: "0px 0px -12% 0px",
+          threshold: 0.1,
         };
 
         const observer = new IntersectionObserver((entries, obs) => {
-          entries.forEach(entry => {
+          entries.forEach((entry) => {
             if (entry.isIntersecting) {
               obs.unobserve(entry.target);
               pendingBatch.push(entry.target);
@@ -124,33 +147,39 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
           });
         }, observerOptions);
 
-        document.querySelectorAll('.scroll-reveal:not(.is-revealed)').forEach(el => {
-          // Instantly reveal only if well within the primary viewport on initial mount
-          const rect = el.getBoundingClientRect();
-          if (rect.top < window.innerHeight * 0.75 && rect.bottom > 0) {
-            el.classList.add('is-revealed');
-            el.classList.add('is-visible');
-          } else {
-            observer.observe(el);
-          }
-        });
+        document
+          .querySelectorAll(".scroll-reveal:not(.is-revealed)")
+          .forEach((el) => {
+            // Instantly reveal only if well within the primary viewport on initial mount
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.75 && rect.bottom > 0) {
+              el.classList.add("is-revealed");
+              el.classList.add("is-visible");
+            } else {
+              observer.observe(el);
+            }
+          });
       };
 
-      document.addEventListener('DOMContentLoaded', initBaseLayout);
-      document.addEventListener('astro:page-load', initBaseLayout);
+      document.addEventListener("DOMContentLoaded", initBaseLayout);
+      document.addEventListener("astro:page-load", initBaseLayout);
 
-      if (document.readyState === 'interactive' || document.readyState === 'complete') {
+      if (
+        document.readyState === "interactive" ||
+        document.readyState === "complete"
+      ) {
         initBaseLayout();
       }
 
-      // keep embed.im snow overlay across ClientRouter swaps
-      document.addEventListener('astro:before-swap', (e: any) => {
-        const snow = document.getElementById('embedim--snow');
-        if (snow && e.newDocument?.body) {
-          e.newDocument.body.appendChild(snow);
+      // keep embed.im overlays across ClientRouter swaps
+      document.addEventListener("astro:before-swap", (e: any) => {
+        if (e.newDocument?.body) {
+          document.querySelectorAll('[id^="embedim"]').forEach((el) => {
+            e.newDocument.body.appendChild(el);
+          });
         }
-        document.querySelectorAll('head style').forEach((style) => {
-          if (style.textContent?.includes('embedim')) {
+        document.querySelectorAll("head style").forEach((style) => {
+          if (style.textContent?.includes("embedim")) {
             e.newDocument?.head?.appendChild(style.cloneNode(true));
           }
         });
@@ -191,12 +220,24 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
   }
 
   @keyframes vt-fade-out {
-    from { opacity: 1; transform: scale(1); }
-    to { opacity: 0; transform: scale(0.995); }
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.995);
+    }
   }
   @keyframes vt-fade-in {
-    from { opacity: 0; transform: scale(1.005); }
-    to { opacity: 1; transform: scale(1); }
+    from {
+      opacity: 0;
+      transform: scale(1.005);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -231,7 +272,9 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: opacity 0.4s ease, visibility 0.4s ease;
+    transition:
+      opacity 0.4s ease,
+      visibility 0.4s ease;
   }
 
   .loader-overlay.is-hidden {
@@ -252,17 +295,31 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
     animation: pulse-dot 1s cubic-bezier(0.76, 0, 0.24, 1) infinite;
   }
 
-  .dot-1 { animation-delay: 0s; }
-  .dot-2 { animation-delay: 0.15s; }
-  .dot-3 { animation-delay: 0.3s; }
-
-  @keyframes pulse-dot {
-    0%, 100% { transform: scale(0.4); opacity: 0.3; }
-    50% { transform: scale(1); opacity: 1; }
+  .dot-1 {
+    animation-delay: 0s;
+  }
+  .dot-2 {
+    animation-delay: 0.15s;
+  }
+  .dot-3 {
+    animation-delay: 0.3s;
   }
 
-  /* snow overlay contrast on light sections */
-  #embedim--snow {
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      transform: scale(0.4);
+      opacity: 0.3;
+    }
+    50% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  /* snow & sparkles overlay contrast on light sections */
+  #embedim--snow,
+  #embedim--sparkles {
     position: fixed !important;
     inset: 0 !important;
     z-index: 10000 !important;
@@ -272,11 +329,24 @@ const { title, description = "Powernet (Pvt) Ltd — Sri Lanka's trusted one-sto
 
   #embedim--snow .embedim-snow {
     background-color: #ffffff !important;
-    box-shadow: 0 0 4px rgba(15, 23, 42, 0.35), 0 0 1px rgba(15, 23, 42, 0.4) !important;
+    box-shadow:
+      0 0 4px rgba(15, 23, 42, 0.35),
+      0 0 1px rgba(15, 23, 42, 0.4) !important;
+  }
+
+  #embedim--sparkles {
+    filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.35));
+  }
+
+  [class*="embedim-sparkle"] {
+    z-index: 10000 !important;
+    pointer-events: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    #embedim--snow {
+    #embedim--snow,
+    #embedim--sparkles,
+    [class*="embedim-sparkle"] {
       display: none !important;
     }
   }
