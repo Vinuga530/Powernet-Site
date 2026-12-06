@@ -336,8 +336,8 @@ const navLinks = [
       text-align: center;
     }
 
-    .footer-watermark {
-      font-size: clamp(3.5rem, 20vw, 6rem);
+    .footer-watermark-wrapper {
+      font-size: clamp(3.2rem, 17vw, 6rem);
     }
 
     .footer-email {
@@ -451,9 +451,14 @@ const navLinks = [
         }
       }
 
-      const mask = layers.join(",");
-      glowEl.style.webkitMaskImage = mask;
-      glowEl.style.maskImage = mask;
+      if (layers.length) {
+        const mask = layers.join(",");
+        glowEl.style.webkitMaskImage = mask;
+        glowEl.style.maskImage = mask;
+        glowEl.style.opacity = "1";
+      } else {
+        glowEl.style.opacity = "0";
+      }
 
       if (!isInside && presence < 0.05) {
         glowEl.style.opacity = "0";

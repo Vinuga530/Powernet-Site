@@ -49,7 +49,62 @@ const {
       rel="stylesheet"
     />
     <script is:inline src="https://app.embed.im/snow.js" defer></script>
-    <script is:inline src="https://app.embed.im/sparkles.js" defer></script>
+    <script is:inline>
+      // lightweight embedim-compatible sparkles without blocking mobile touchmove
+      (() => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const init = () => {
+          if (document.querySelector(".embedim--sparkles")) return;
+          const colors = ["FFD700", "FF8C00", "f8e867", "eda94d", "f9e794"];
+          const holder = document.createElement("div");
+          holder.className = "embedim--sparkles";
+          document.body.appendChild(holder);
+
+          let last = 0;
+          const spawn = (x, y) => {
+            const now = performance.now();
+            if (now - last < 24) return;
+            last = now;
+            const el = document.createElement("div");
+            const size = Math.random() * 15 + 5;
+            const angle = Math.random() * Math.PI * 2;
+            const rot = Math.random() * 240 - 120;
+            const opacity = Math.random() * 0.5 + 0.5;
+            const dist = Math.random() * 50 + 10;
+            el.style.cssText = `position:absolute;color:#${colors[Math.floor(Math.random() * colors.length)]};width:${size}px;height:${size}px;left:${x}px;top:${y}px;`;
+            el.innerHTML =
+              '<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="236.654 301.146 140.686 140.677"><path d="M302.184 304.627c1.547-4.642 8.101-4.642 9.648 0l9.072 27.244c4.037 12.138 13.573 21.66 25.725 25.71l27.23 9.072c4.641 1.547 4.641 8.102 0 9.649l-27.244 9.072a40.57 40.57 0 0 0-25.711 25.725l-9.072 27.229c-1.223 3.713-6.006 4.712-8.608 1.801a4.843 4.843 0 0 1-1.04-1.801l-9.072-27.243a40.611 40.611 0 0 0-25.711-25.711l-27.244-9.072c-3.713-1.224-4.726-6.006-1.814-8.608a4.889 4.889 0 0 1 1.814-1.041l27.244-9.072a40.675 40.675 0 0 0 25.711-25.71l9.072-27.244Z"/></svg>';
+            holder.appendChild(el);
+            el.animate(
+              [
+                { opacity, transform: `translate(-50%,-50%) scale(1) rotate(${rot}deg)` },
+                {
+                  opacity: 0,
+                  transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px),calc(-50% + ${Math.sin(angle) * dist}px)) scale(0) rotate(0)`,
+                },
+              ],
+              { duration: 900, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
+            );
+            setTimeout(() => el.remove(), 920);
+          };
+
+          document.addEventListener("mousemove", (e) => spawn(e.clientX, e.clientY), { passive: true });
+          document.addEventListener(
+            "touchmove",
+            (e) => {
+              if (e.touches[0]) spawn(e.touches[0].clientX, e.touches[0].clientY);
+            },
+            { passive: true },
+          );
+        };
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", init, { once: true });
+        } else {
+          init();
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="initial-loader" class="loader-overlay">
@@ -171,12 +226,15 @@ const {
         initBaseLayout();
       }
 
-      // keep embed.im overlays across ClientRouter swaps
+      // keep embed.im overlays across ClientRouter swaps and clear modal locks
       document.addEventListener("astro:before-swap", (e: any) => {
+        document.body.style.overflow = "";
         if (e.newDocument?.body) {
-          document.querySelectorAll('[id^="embedim"]').forEach((el) => {
-            e.newDocument.body.appendChild(el);
-          });
+          document
+            .querySelectorAll('[id^="embedim"], .embedim--sparkles')
+            .forEach((el) => {
+              e.newDocument.body.appendChild(el);
+            });
         }
         document.querySelectorAll("head style").forEach((style) => {
           if (style.textContent?.includes("embedim")) {
@@ -280,6 +338,7 @@ const {
   .loader-overlay.is-hidden {
     opacity: 0;
     visibility: hidden;
+    pointer-events: none;
   }
 
   .loader-dots {
@@ -319,9 +378,11 @@ const {
 
   /* snow & sparkles overlay contrast on light sections */
   #embedim--snow,
-  #embedim--sparkles {
+  .embedim--sparkles {
     position: fixed !important;
     inset: 0 !important;
+    width: auto !important;
+    height: auto !important;
     z-index: 10000 !important;
     pointer-events: none !important;
     overflow: hidden !important;
@@ -334,19 +395,13 @@ const {
       0 0 1px rgba(15, 23, 42, 0.4) !important;
   }
 
-  #embedim--sparkles {
+  .embedim--sparkles {
     filter: drop-shadow(0 0 2px rgba(15, 23, 42, 0.35));
-  }
-
-  [class*="embedim-sparkle"] {
-    z-index: 10000 !important;
-    pointer-events: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
     #embedim--snow,
-    #embedim--sparkles,
-    [class*="embedim-sparkle"] {
+    .embedim--sparkles {
       display: none !important;
     }
   }

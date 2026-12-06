@@ -776,6 +776,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
   .hero-title {
     margin-bottom: 0;
     --text-display-xl: clamp(3.2rem, 5.2vw, 5.64rem);
+    line-height: 1.04;
     text-shadow:
       0 4px 16px rgba(0, 0, 0, 0.4),
       0 1px 2px rgba(0, 0, 0, 0.6);
@@ -1758,26 +1759,6 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     fill: none !important;
   }
 
-  .stats-icon path,
-  .stats-icon line,
-  .stats-icon polyline,
-  .stats-icon polygon,
-  .stats-icon-1,
-  .stats-icon-2 path {
-    stroke-dasharray: 15000;
-    stroke-dashoffset: 15000;
-    animation: drawBlueprint 3.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  @keyframes drawBlueprint {
-    0% {
-      stroke-dashoffset: 15000;
-    }
-    100% {
-      stroke-dashoffset: 0;
-    }
-  }
-
   /* reveal transitions */
   .reveal-up {
     opacity: 0;
@@ -2122,19 +2103,32 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
       const text = wrapper.textContent || "";
       wrapper.textContent = "";
 
-      const wordSpan = document.createElement("span");
-      wordSpan.className = "hl-word";
+      const lineSpan = document.createElement("span");
+      lineSpan.className = "hl-word";
 
-      Array.from(text).forEach((char) => {
-        const span = document.createElement("span");
-        span.className = "hl-char";
-        span.textContent = char === " " ? "\u00A0" : char;
-        span.style.setProperty("--char-i", String(globalCharIndex));
-        wordSpan.appendChild(span);
+      // keep each word unbroken while allowing line wraps on narrow viewports
+      text.split(" ").forEach((word, wordIdx) => {
+        if (wordIdx > 0) {
+          lineSpan.appendChild(document.createTextNode(" "));
+        }
+        const wordGroup = document.createElement("span");
+        wordGroup.style.display = "inline-block";
+        wordGroup.style.whiteSpace = "nowrap";
+
+        Array.from(word).forEach((char) => {
+          const span = document.createElement("span");
+          span.className = "hl-char";
+          span.textContent = char;
+          span.style.setProperty("--char-i", String(globalCharIndex));
+          wordGroup.appendChild(span);
+          globalCharIndex++;
+        });
+
+        lineSpan.appendChild(wordGroup);
         globalCharIndex++;
       });
 
-      wrapper.appendChild(wordSpan);
+      wrapper.appendChild(lineSpan);
       // Make the reveal-inner visible immediately — chars control their own entrance
       wrapper.classList.add("is-revealed");
     });

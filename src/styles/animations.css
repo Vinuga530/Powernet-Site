@@ -159,9 +159,9 @@ button:focus-visible .char-clone {
    --char-i set inline; the parent .hl-word triggers on .is-split-visible.
 */
 .hl-word {
-  display: inline-block;
+  display: inline;
   overflow: visible;
-  white-space: nowrap;
+  white-space: normal;
 }
 .hl-char {
   display: inline-block;
