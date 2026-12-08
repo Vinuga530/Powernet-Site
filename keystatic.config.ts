@@ -203,7 +203,7 @@ export default config({
         }),
         backgroundVideo: fields.file({
           label: 'Background Video File (.mp4 / .webm)',
-          description: 'Upload a background video file to play on loop. (Leave blank if using an image)',
+          description: 'Upload a small video (< 4 MB). For larger hero videos, upload in /admin/media or use Background Video URL below.',
           directory: 'public/videos/hero',
           publicPath: '/videos/hero/',
         }),

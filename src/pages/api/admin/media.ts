@@ -5,6 +5,41 @@ import path from 'node:path';
 export const prerender = false;
 
 const GITHUB_REPO = 'Vinuga530/Powernet-Site';
+const HERO_YAML_REL = 'src/content/hero/company.yaml';
+const VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov', '.ogg']);
+const ALLOWED_UPLOAD_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.avif', '.mp4', '.webm', '.mov', '.ogg']);
+const ALLOWED_UPLOAD_FOLDERS = new Set(['videos/hero', 'images/hero', 'images/projects', 'images']);
+
+function updateHeroVideoYaml(yamlContent: string, videoPublicPath: string): string {
+  const lines = yamlContent.replace(/\r\n/g, '\n').split('\n');
+  const filtered: string[] = [];
+  let skipIndented = false;
+
+  for (const line of lines) {
+    if (/^(backgroundVideo|backgroundVideoUrl)\s*:/.test(line)) {
+      skipIndented = true;
+      continue;
+    }
+    if (skipIndented) {
+      if (/^[ \t]+/.test(line) || line.trim() === '') {
+        continue;
+      }
+      skipIndented = false;
+    }
+    filtered.push(line);
+  }
+
+  while (filtered.length > 0 && filtered[filtered.length - 1].trim() === '') {
+    filtered.pop();
+  }
+  filtered.push(`backgroundVideo: ${videoPublicPath}`);
+  return filtered.join('\n') + '\n';
+}
+
+function sanitizeFilename(name: string): string {
+  const base = path.basename(name).trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9._-]/g, '');
+  return base || `upload-${Date.now()}`;
+}
 
 // Files that should never be deleted under any circumstance
 const PROTECTED_FILES = new Set([
@@ -283,7 +318,162 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   // ──────────────────────────────────────────────────────────────────────────
 
   try {
+    const contentType = request.headers.get('content-type') || '';
+    const rootDir = process.cwd();
+    const publicDir = path.join(rootDir, 'public');
+
+    // ── LOCAL DEV MULTIPART UPLOAD ──────────────────────────────────────────
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      const file = formData.get('file');
+      const folderRaw = String(formData.get('folder') || 'videos/hero').replace(/^\/+|\/+$/g, '');
+      const customName = String(formData.get('fileName') || '').trim();
+      const setAsHero = String(formData.get('setAsHero') || 'false') === 'true';
+
+      if (!(file instanceof File) || file.size === 0) {
+        return new Response(JSON.stringify({ error: 'No file selected.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (!ALLOWED_UPLOAD_FOLDERS.has(folderRaw)) {
+        return new Response(JSON.stringify({ error: 'Invalid upload destination folder.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      const safeName = sanitizeFilename(customName || file.name);
+      const ext = path.extname(safeName).toLowerCase();
+      if (!ALLOWED_UPLOAD_EXTS.has(ext)) {
+        return new Response(JSON.stringify({ error: `Unsupported file type: ${ext || 'unknown'}` }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      const publicPath = `/${folderRaw}/${safeName}`;
+      const isVideo = VIDEO_EXTS.has(ext);
+
+      if (isDev) {
+        const targetDir = path.resolve(publicDir, folderRaw);
+        const targetFile = path.resolve(targetDir, safeName);
+        if (!targetFile.startsWith(publicDir)) {
+          return new Response(JSON.stringify({ error: 'Invalid file path.' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+
+        fs.mkdirSync(targetDir, { recursive: true });
+        const buffer = Buffer.from(await file.arrayBuffer());
+        fs.writeFileSync(targetFile, buffer);
+
+        if (setAsHero && isVideo) {
+          const heroYamlPath = path.join(rootDir, HERO_YAML_REL);
+          const currentYaml = fs.existsSync(heroYamlPath) ? fs.readFileSync(heroYamlPath, 'utf-8') : '';
+          fs.writeFileSync(heroYamlPath, updateHeroVideoYaml(currentYaml, publicPath), 'utf-8');
+        }
+
+        return new Response(
+          JSON.stringify({ success: true, path: publicPath, fileName: safeName, size: file.size, isVideo, setAsHero: setAsHero && isVideo }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ error: 'In production, uploads stream directly to GitHub to bypass Vercel body limits.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const body = await request.json();
+
+    // ── SET HERO BACKGROUND VIDEO ───────────────────────────────────────────
+    if (body?.action === 'set-hero-video') {
+      const rawPath = String(body.path || '').trim();
+      const normalized = '/' + path.posix.normalize(rawPath).replace(/^\/+/, '');
+      const ext = path.posix.extname(normalized).toLowerCase();
+
+      if (!normalized.startsWith('/videos/') || normalized.includes('..') || !VIDEO_EXTS.has(ext)) {
+        return new Response(JSON.stringify({ error: 'Invalid video path. Select a video inside /videos/.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (isDev) {
+        const heroYamlPath = path.join(rootDir, HERO_YAML_REL);
+        const diskVideoPath = path.resolve(publicDir, normalized.slice(1));
+        if (!fs.existsSync(diskVideoPath)) {
+          return new Response(JSON.stringify({ error: `Video not found at ${normalized}` }), {
+            status: 404,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        const currentYaml = fs.existsSync(heroYamlPath) ? fs.readFileSync(heroYamlPath, 'utf-8') : '';
+        fs.writeFileSync(heroYamlPath, updateHeroVideoYaml(currentYaml, normalized), 'utf-8');
+
+        return new Response(JSON.stringify({ success: true, path: normalized }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (!ghToken) {
+        return new Response(JSON.stringify({ error: 'Not authenticated with GitHub. Log into /keystatic first.' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      const ghHeaders = {
+        'Authorization': `Bearer ${ghToken}`,
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'Powernet-CMS-MediaManager',
+      };
+
+      const getRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${HERO_YAML_REL}?ref=main`, {
+        headers: ghHeaders,
+      });
+      if (!getRes.ok) {
+        const errData = await getRes.json().catch(() => ({}));
+        return new Response(JSON.stringify({ error: errData.message || 'Failed to read hero config on GitHub.' }), {
+          status: getRes.status,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      const fileData = await getRes.json();
+      const decodedYaml = Buffer.from(fileData.content || '', 'base64').toString('utf-8');
+      const updatedYaml = updateHeroVideoYaml(decodedYaml, normalized);
+
+      const putRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${HERO_YAML_REL}`, {
+        method: 'PUT',
+        headers: ghHeaders,
+        body: JSON.stringify({
+          message: `chore(hero): set background video to ${path.posix.basename(normalized)}`,
+          content: Buffer.from(updatedYaml, 'utf-8').toString('base64'),
+          sha: fileData.sha,
+          branch: 'main',
+        }),
+      });
+
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        return new Response(JSON.stringify({ error: errData.message || 'Failed to update hero config on GitHub.' }), {
+          status: putRes.status,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({ success: true, path: normalized }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const { paths = [] } = body;
 
     if (!Array.isArray(paths) || paths.length === 0) {
@@ -292,9 +482,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-
-    const rootDir = process.cwd();
-    const publicDir = path.join(rootDir, 'public');
     const deleted: string[] = [];
     const errors: string[] = [];
 

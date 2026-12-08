@@ -197,6 +197,67 @@ if (localCount === 0) {
 
 mediaItems.sort((a, b) => a.path.localeCompare(b.path));
 
+// Resolve live active hero background video from hero/company.yaml
+let currentHeroVideo = '';
+const heroYamlDisk = path.join(srcDir, 'content', 'hero', 'company.yaml');
+function parseHeroVideoFromYaml(yamlStr) {
+  if (!yamlStr) return '';
+  const urlMatch = yamlStr.match(/^backgroundVideoUrl:\s*(.+)$/m);
+  if (urlMatch && urlMatch[1].trim()) {
+    return urlMatch[1].trim().replace(/^['"]|['"]$/g, '');
+  }
+  const fileMatch = yamlStr.match(/^backgroundVideo:\s*(.+)$/m);
+  if (fileMatch && fileMatch[1].trim()) {
+    return fileMatch[1].trim().replace(/^['"]|['"]$/g, '');
+  }
+  return '';
+}
+
+if (isDev && fs.existsSync(heroYamlDisk)) {
+  try {
+    currentHeroVideo = parseHeroVideoFromYaml(fs.readFileSync(heroYamlDisk, 'utf-8'));
+  } catch {}
+} else {
+  try {
+    const ghTokenVal =
+      ghToken ||
+      process.env.KEYSTATIC_GITHUB_TOKEN ||
+      process.env.GITHUB_TOKEN ||
+      process.env.GH_TOKEN;
+    const ghHeaders = {
+      'Accept': 'application/vnd.github+json',
+      'User-Agent': 'Powernet-CMS-MediaManager',
+    };
+    if (ghTokenVal) ghHeaders['Authorization'] = `Bearer ${ghTokenVal}`;
+    const heroRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/src/content/hero/company.yaml?ref=main`, {
+      headers: ghHeaders,
+    });
+    if (heroRes.ok) {
+      const heroData = await heroRes.json();
+      const decoded = Buffer.from(heroData.content || '', 'base64').toString('utf-8');
+      currentHeroVideo = parseHeroVideoFromYaml(decoded);
+    }
+  } catch {}
+}
+
+if (!currentHeroVideo && fs.existsSync(heroYamlDisk)) {
+  try {
+    currentHeroVideo = parseHeroVideoFromYaml(fs.readFileSync(heroYamlDisk, 'utf-8'));
+  } catch {}
+}
+
+mediaItems.forEach((item) => {
+  if (item.path === currentHeroVideo) {
+    item.inUse = true;
+    item.isHeroActive = true;
+    if (!item.usedIn.includes('content/hero/company.yaml')) {
+      item.usedIn.push('content/hero/company.yaml');
+    }
+  } else {
+    item.isHeroActive = false;
+  }
+});
+
 const totalCount = mediaItems.length;
 const unusedCount = mediaItems.filter((m) => !m.inUse).length;
 const inUseCount = totalCount - unusedCount;
@@ -241,6 +302,14 @@ function fmtBytes(b) {
       </div>
 
       <div class="header-nav">
+        <button type="button" id="btnOpenUpload" class="nav-btn nav-btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Upload Media</span>
+        </button>
         <a href="/keystatic" class="nav-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
@@ -260,7 +329,13 @@ function fmtBytes(b) {
   </header>
 
   <!-- MAIN VIEWPORT CONTAINER -->
-  <div class="page-container">
+  <div
+    class="page-container"
+    id="mediaAppRoot"
+    data-is-dev={isDev ? 'true' : 'false'}
+    data-repo={GITHUB_REPO}
+    data-hero-video={currentHeroVideo}
+  >
 
     <!-- METRICS SUMMARY BANNER -->
     <section class="metrics-bar">
@@ -302,6 +377,25 @@ function fmtBytes(b) {
             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
           </svg>
           <span>Prune All Unused ({unusedCount})</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ACTIVE HERO VIDEO BAR -->
+    <section class="hero-status-bar">
+      <div class="hero-status-info">
+        <span class="hero-status-badge">HERO BACKGROUND</span>
+        <span class="hero-status-label">Active Video:</span>
+        <code id="activeHeroPath" class="hero-status-path">{currentHeroVideo || 'None configured (using fallback image)'}</code>
+      </div>
+      <div class="hero-status-actions">
+        <button type="button" id="btnUploadHeroQuick" class="action-btn action-btn-secondary">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Upload Hero Video</span>
         </button>
       </div>
     </section>
@@ -445,7 +539,11 @@ function fmtBytes(b) {
                   </div>
 
                   <div class="card-status-badge">
-                    {item.inUse ? (
+                    {item.isHeroActive ? (
+                      <span class="status-tag tag-hero" title="Currently active Hero Background Video">
+                        Active Hero
+                      </span>
+                    ) : item.inUse ? (
                       <span class="status-tag tag-success" title={`Referenced in: ${item.usedIn.join(', ')}`}>
                         In Use
                       </span>
@@ -482,13 +580,26 @@ function fmtBytes(b) {
                   )}
 
                   <div class="card-actions">
-                    <button type="button" class="btn-copy-path" data-copy-path={item.path} title="Copy public URL to clipboard">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                      </svg>
-                      <span>Copy Path</span>
-                    </button>
+                    <div class="card-actions-left">
+                      <button type="button" class="btn-copy-path" data-copy-path={item.path} title="Copy public URL to clipboard">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Copy Path</span>
+                      </button>
+                      {item.isVideo && (
+                        <button
+                          type="button"
+                          class={`btn-set-hero${item.isHeroActive ? ' is-active-hero' : ''}`}
+                          data-set-hero={item.path}
+                          disabled={item.isHeroActive}
+                          title={item.isHeroActive ? 'Currently active hero background video' : 'Set as Hero Background Video'}
+                        >
+                          <span>{item.isHeroActive ? 'Active Hero' : 'Set as Hero'}</span>
+                        </button>
+                      )}
+                    </div>
                     <button type="button" class="btn-delete-card" data-delete-path={item.path} title={`Delete ${item.fileName}`}>
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"></polyline>
@@ -564,6 +675,17 @@ function fmtBytes(b) {
                     </td>
                     <td class="td-actions">
                       <div class="table-action-btns">
+                        {item.isVideo && (
+                          <button
+                            type="button"
+                            class={`btn-set-hero btn-table-act${item.isHeroActive ? ' is-active-hero' : ''}`}
+                            data-set-hero={item.path}
+                            disabled={item.isHeroActive}
+                            title={item.isHeroActive ? 'Active Hero Video' : 'Set as Hero Background Video'}
+                          >
+                            <span>{item.isHeroActive ? 'Active' : 'Set Hero'}</span>
+                          </button>
+                        )}
                         <button type="button" class="btn-copy-path btn-table-act" data-copy-path={item.path} title="Copy public path">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -635,6 +757,9 @@ function fmtBytes(b) {
           <div id="lbReferences" class="lb-references-list"></div>
 
           <div class="sidebar-actions">
+            <button type="button" id="lbSetHeroBtn" class="action-btn action-btn-primary" hidden>
+              <span>Set as Hero Background Video</span>
+            </button>
             <button type="button" id="lbCopyBtn" class="action-btn action-btn-secondary">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -692,6 +817,82 @@ function fmtBytes(b) {
     </div>
   </div>
 
+  <!-- UPLOAD MEDIA MODAL -->
+  <div id="uploadModal" class="modal-backdrop" hidden>
+    <div class="upload-card" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+      <div class="lightbox-header">
+        <div class="lb-title-wrap">
+          <h3 id="uploadTitle" class="lb-title">Upload Media Asset</h3>
+          <span class="lb-path">
+            {isDev
+              ? 'Saves directly to local workspace & updates content'
+              : 'Uploads directly to GitHub via Git Blobs API (bypasses 4.5 MB limit)'}
+          </span>
+        </div>
+        <button type="button" id="uploadCloseBtn" class="modal-close-btn" title="Close uploader (Esc)">&times;</button>
+      </div>
+
+      <div class="upload-body">
+        <div id="uploadDropzone" class="upload-dropzone" tabindex="0" role="button" aria-label="Select or drop a media file">
+          <input
+            type="file"
+            id="uploadFileInput"
+            accept="video/mp4,video/webm,video/quicktime,video/ogg,image/jpeg,image/png,image/webp,image/svg+xml,image/gif,image/avif"
+            hidden
+          />
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <p class="upload-drop-title">Drop a video or image here, or <span class="upload-browse-link">browse device</span></p>
+          <p class="upload-drop-sub">MP4, WebM, MOV, JPG, PNG, WebP (recommended hero video under 50 MB)</p>
+        </div>
+
+        <div id="uploadFileMeta" class="upload-file-meta" hidden>
+          <span id="uploadSelectedName" class="upload-selected-name"></span>
+          <span id="uploadSelectedSize" class="upload-selected-size"></span>
+        </div>
+
+        <div class="upload-form-grid">
+          <label class="upload-field">
+            <span class="upload-label">Destination Folder</span>
+            <select id="uploadFolder" class="upload-input">
+              <option value="videos/hero">Hero Background Video (/videos/hero/)</option>
+              <option value="images/hero">Hero Background Image (/images/hero/)</option>
+              <option value="images/projects">Projects Photo (/images/projects/)</option>
+              <option value="images">Site Assets (/images/)</option>
+            </select>
+          </label>
+
+          <label class="upload-field">
+            <span class="upload-label">Filename in Repository</span>
+            <input type="text" id="uploadFileName" class="upload-input" placeholder="hero-video.mp4" autocomplete="off" />
+          </label>
+        </div>
+
+        <label id="uploadSetHeroRow" class="upload-checkbox-row">
+          <input type="checkbox" id="uploadSetHero" class="app-checkbox" checked />
+          <span>Set as active Hero Background Video on homepage after upload</span>
+        </label>
+
+        <div id="uploadProgressWrap" class="upload-progress-wrap" hidden>
+          <div class="upload-progress-track">
+            <div id="uploadProgressBar" class="upload-progress-fill" style="width: 0%"></div>
+          </div>
+          <span id="uploadStatusText" class="upload-status-text">Preparing…</span>
+        </div>
+
+        <div class="confirm-buttons">
+          <button type="button" id="uploadCancelBtn" class="action-btn action-btn-secondary">Cancel</button>
+          <button type="button" id="uploadSubmitBtn" class="action-btn action-btn-primary" disabled>
+            <span>Upload to Repository</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST CONTAINER -->
   <div id="toast" class="toast-notification" role="status" aria-live="polite"></div>
 
@@ -736,8 +937,37 @@ function fmtBytes(b) {
   const lbMetaStatus = document.getElementById('lbMetaStatus');
   const lbReferences = document.getElementById('lbReferences');
   const lbCopyBtn = document.getElementById('lbCopyBtn');
+  const lbSetHeroBtn = document.getElementById('lbSetHeroBtn');
   const lbExternalLink = document.getElementById('lbExternalLink');
   const lbDeleteBtn = document.getElementById('lbDeleteBtn');
+
+  // Upload & Hero Elements
+  const mediaAppRoot = document.getElementById('mediaAppRoot');
+  const isDevEnv = mediaAppRoot?.dataset.isDev === 'true';
+  const ghRepo = mediaAppRoot?.dataset.repo || 'Vinuga530/Powernet-Site';
+  let currentHeroVideo = mediaAppRoot?.dataset.heroVideo || '';
+
+  const activeHeroPathEl = document.getElementById('activeHeroPath');
+  const btnOpenUpload = document.getElementById('btnOpenUpload');
+  const btnUploadHeroQuick = document.getElementById('btnUploadHeroQuick');
+  const uploadModal = document.getElementById('uploadModal');
+  const uploadCloseBtn = document.getElementById('uploadCloseBtn');
+  const uploadCancelBtn = document.getElementById('uploadCancelBtn');
+  const uploadDropzone = document.getElementById('uploadDropzone');
+  const uploadFileInput = document.getElementById('uploadFileInput');
+  const uploadFileMeta = document.getElementById('uploadFileMeta');
+  const uploadSelectedName = document.getElementById('uploadSelectedName');
+  const uploadSelectedSize = document.getElementById('uploadSelectedSize');
+  const uploadFolder = document.getElementById('uploadFolder');
+  const uploadFileName = document.getElementById('uploadFileName');
+  const uploadSetHeroRow = document.getElementById('uploadSetHeroRow');
+  const uploadSetHero = document.getElementById('uploadSetHero');
+  const uploadProgressWrap = document.getElementById('uploadProgressWrap');
+  const uploadProgressBar = document.getElementById('uploadProgressBar');
+  const uploadStatusText = document.getElementById('uploadStatusText');
+  const uploadSubmitBtn = document.getElementById('uploadSubmitBtn');
+  let pendingUploadFile = null;
+  let folderManuallyPicked = false;
 
   // Confirmation Modal Elements
   const confirmModal = document.getElementById('confirmModal');
@@ -1056,9 +1286,23 @@ function fmtBytes(b) {
       lbExternalLink.href = pathVal;
     }
 
+    if (lbSetHeroBtn) {
+      if (isVideo) {
+        lbSetHeroBtn.hidden = false;
+        const isCurrent = pathVal === currentHeroVideo;
+        lbSetHeroBtn.disabled = isCurrent;
+        lbSetHeroBtn.querySelector('span').textContent = isCurrent
+          ? 'Active Hero Background Video'
+          : 'Set as Hero Background Video';
+      } else {
+        lbSetHeroBtn.hidden = true;
+      }
+    }
+
+    const previewSrc = card.dataset.previewUrl || pathVal;
     lbMediaWrap.innerHTML = isVideo
-      ? `<video src="${pathVal}" controls autoplay playsinline class="lb-viewport-media"></video>`
-      : `<img src="${pathVal}" alt="${displayName}" class="lb-viewport-media" />`;
+      ? `<video src="${previewSrc}" controls autoplay playsinline class="lb-viewport-media"></video>`
+      : `<img src="${previewSrc}" alt="${displayName}" class="lb-viewport-media" />`;
 
     lightbox.hidden = false;
     lightbox.classList.add('is-open');
@@ -1083,11 +1327,18 @@ function fmtBytes(b) {
     if (e.key === 'Escape') {
       if (lightbox && !lightbox.hidden) closeLightbox();
       if (confirmModal && !confirmModal.hidden) closeConfirm(false);
+      if (uploadModal && !uploadModal.hidden) closeUploadModal();
     }
   });
 
   lbCopyBtn?.addEventListener('click', () => {
     if (currentLbItem?.path) copyPath(currentLbItem.path);
+  });
+
+  lbSetHeroBtn?.addEventListener('click', () => {
+    if (currentLbItem?.path && currentLbItem.isVideo) {
+      setHeroVideo(currentLbItem.path);
+    }
   });
 
   lbDeleteBtn?.addEventListener('click', () => {
@@ -1238,6 +1489,487 @@ function fmtBytes(b) {
       executeDelete(unusedPaths);
     } else {
       showToast('No unreferenced files found to clean up.', 'default');
+    }
+  });
+
+  // ── HERO VIDEO SELECTION & DIRECT UPLOADER ─────────────────────────────────
+  function readCookie(name) {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  async function ensureGitHubToken(forceRefresh = false) {
+    let token = forceRefresh ? '' : readCookie('keystatic-gh-access-token');
+    if (!token) {
+      const res = await fetch('/api/keystatic/github/refresh-token', { method: 'POST' });
+      if (res.ok) {
+        token = readCookie('keystatic-gh-access-token');
+      }
+    }
+    if (!token) {
+      throw new Error('GitHub session expired. Please sign in at /keystatic and retry.');
+    }
+    return token;
+  }
+
+  async function ghFetch(url, options = {}, retried = false) {
+    const token = await ensureGitHubToken(false);
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        ...(options.headers || {}),
+      },
+    });
+    if (res.status === 401 && !retried) {
+      await ensureGitHubToken(true);
+      return ghFetch(url, options, true);
+    }
+    return res;
+  }
+
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const chunkSize = 0x8000;
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+    }
+    return btoa(chunks.join(''));
+  }
+
+  function updateHeroYamlString(yamlContent, videoPublicPath) {
+    const lines = yamlContent.replace(/\r\n/g, '\n').split('\n');
+    const kept = [];
+    let skipIndented = false;
+    for (const line of lines) {
+      if (/^(backgroundVideo|backgroundVideoUrl)\s*:/.test(line)) {
+        skipIndented = true;
+        continue;
+      }
+      if (skipIndented) {
+        if (/^[ \t]+/.test(line) || line.trim() === '') continue;
+        skipIndented = false;
+      }
+      kept.push(line);
+    }
+    while (kept.length > 0 && kept[kept.length - 1].trim() === '') kept.pop();
+    kept.push(`backgroundVideo: ${videoPublicPath}`);
+    return kept.join('\n') + '\n';
+  }
+
+  function syncActiveHeroUI(newPath) {
+    currentHeroVideo = newPath;
+    if (activeHeroPathEl) activeHeroPathEl.textContent = newPath;
+
+    allItems().forEach((card) => {
+      const p = card.dataset.path;
+      const isHero = p === newPath;
+      const badgeWrap = card.querySelector('.card-status-badge');
+      const usageRow = card.querySelector('.usage-row');
+
+      if (isHero) {
+        card.dataset.inuse = 'true';
+        card.classList.remove('is-unreferenced');
+        if (badgeWrap) {
+          badgeWrap.innerHTML = '<span class="status-tag tag-hero" title="Currently active Hero Background Video">Active Hero</span>';
+        }
+        if (usageRow) {
+          usageRow.classList.remove('is-unused-note');
+          usageRow.innerHTML = '<span class="usage-label">Used in:</span><span class="usage-files">company.yaml</span>';
+        }
+      } else if (badgeWrap?.querySelector('.tag-hero')) {
+        const usedInList = (card.dataset.usedin || '').split(' ').filter((u) => u && !u.includes('hero/company.yaml'));
+        const stillUsed = usedInList.length > 0;
+        card.dataset.inuse = stillUsed ? 'true' : 'false';
+        card.classList.toggle('is-unreferenced', !stillUsed);
+        badgeWrap.innerHTML = stillUsed
+          ? '<span class="status-tag tag-success">In Use</span>'
+          : '<span class="status-tag tag-warning">Unreferenced</span>';
+      }
+
+      const btn = card.querySelector('.btn-set-hero');
+      if (btn) {
+        btn.disabled = isHero;
+        btn.classList.toggle('is-active-hero', isHero);
+        btn.querySelector('span').textContent = isHero ? 'Active Hero' : 'Set as Hero';
+      }
+    });
+
+    allTableRows().forEach((row) => {
+      const isHero = row.dataset.path === newPath;
+      const btn = row.querySelector('.btn-set-hero');
+      if (btn) {
+        btn.disabled = isHero;
+        btn.classList.toggle('is-active-hero', isHero);
+        btn.querySelector('span').textContent = isHero ? 'Active' : 'Set Hero';
+      }
+    });
+
+    if (lbSetHeroBtn && currentLbItem?.isVideo) {
+      const isHero = currentLbItem.path === newPath;
+      lbSetHeroBtn.disabled = isHero;
+      lbSetHeroBtn.querySelector('span').textContent = isHero
+        ? 'Active Hero Background Video'
+        : 'Set as Hero Background Video';
+    }
+
+    updateStats();
+  }
+
+  async function setHeroVideo(videoPath) {
+    showToast('Updating Hero Background Video…', 'default');
+    try {
+      let res = await fetch('/api/admin/media', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'set-hero-video', path: videoPath }),
+      });
+
+      if (res.status === 401 && !isDevEnv) {
+        await ensureGitHubToken(true);
+        res = await fetch('/api/admin/media', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'set-hero-video', path: videoPath }),
+        });
+      }
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to set hero video.');
+
+      syncActiveHeroUI(videoPath);
+      showToast(
+        isDevEnv
+          ? `Hero background set to ${videoPath}`
+          : `Hero background updated (${videoPath}). Vercel is redeploying.`,
+        'success',
+      );
+    } catch (err) {
+      showToast(`Error: ${err.message}`, 'error');
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const heroBtn = e.target.closest('[data-set-hero]');
+    if (!heroBtn || heroBtn.disabled) return;
+    e.stopPropagation();
+    const p = heroBtn.getAttribute('data-set-hero');
+    if (p) setHeroVideo(p);
+  });
+
+  function setUploadProgress(pct, label) {
+    if (uploadProgressWrap) uploadProgressWrap.hidden = false;
+    if (uploadProgressBar) uploadProgressBar.style.width = `${pct}%`;
+    if (uploadStatusText) uploadStatusText.textContent = label;
+  }
+
+  function openUploadModal(defaultFolder = 'videos/hero') {
+    if (!uploadModal) return;
+    pendingUploadFile = null;
+    folderManuallyPicked = false;
+    if (uploadFileInput) uploadFileInput.value = '';
+    if (uploadFileName) uploadFileName.value = '';
+    if (uploadFileMeta) uploadFileMeta.hidden = true;
+    if (uploadProgressWrap) uploadProgressWrap.hidden = true;
+    if (uploadSubmitBtn) uploadSubmitBtn.disabled = true;
+    if (uploadFolder) uploadFolder.value = defaultFolder;
+    if (uploadSetHero) uploadSetHero.checked = defaultFolder === 'videos/hero';
+    if (uploadSetHeroRow) uploadSetHeroRow.hidden = defaultFolder !== 'videos/hero';
+    uploadModal.hidden = false;
+    uploadModal.classList.add('is-open');
+  }
+
+  function closeUploadModal() {
+    if (!uploadModal) return;
+    uploadModal.hidden = true;
+    uploadModal.classList.remove('is-open');
+  }
+
+  btnOpenUpload?.addEventListener('click', () => openUploadModal('videos/hero'));
+  btnUploadHeroQuick?.addEventListener('click', () => openUploadModal('videos/hero'));
+  uploadCloseBtn?.addEventListener('click', closeUploadModal);
+  uploadCancelBtn?.addEventListener('click', closeUploadModal);
+  uploadModal?.addEventListener('click', (e) => {
+    if (e.target === uploadModal) closeUploadModal();
+  });
+
+  function selectUploadFile(file) {
+    if (!file) return;
+    pendingUploadFile = file;
+    const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|ogg)$/i.test(file.name);
+    const cleanName = file.name.trim().replace(/\s+/g, '-').replace(/[^a-zA-Z0-9._-]/g, '') || `media-${Date.now()}`;
+
+    if (!folderManuallyPicked && uploadFolder) {
+      uploadFolder.value = isVid ? 'videos/hero' : 'images/projects';
+    }
+    const isHeroFolder = uploadFolder?.value === 'videos/hero';
+    if (uploadSetHeroRow) uploadSetHeroRow.hidden = !(isVid && isHeroFolder);
+    if (uploadSetHero) uploadSetHero.checked = isVid && isHeroFolder;
+
+    if (uploadFileName) uploadFileName.value = cleanName;
+    if (uploadSelectedName) uploadSelectedName.textContent = file.name;
+    if (uploadSelectedSize) uploadSelectedSize.textContent = fmtBytes(file.size);
+    if (uploadFileMeta) uploadFileMeta.hidden = false;
+    if (uploadSubmitBtn) uploadSubmitBtn.disabled = false;
+  }
+
+  uploadDropzone?.addEventListener('click', () => uploadFileInput?.click());
+  uploadDropzone?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      uploadFileInput?.click();
+    }
+  });
+  uploadFileInput?.addEventListener('change', (e) => {
+    if (e.target.files?.[0]) selectUploadFile(e.target.files[0]);
+  });
+  uploadDropzone?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadDropzone.classList.add('is-dragover');
+  });
+  uploadDropzone?.addEventListener('dragleave', () => {
+    uploadDropzone.classList.remove('is-dragover');
+  });
+  uploadDropzone?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadDropzone.classList.remove('is-dragover');
+    if (e.dataTransfer?.files?.[0]) selectUploadFile(e.dataTransfer.files[0]);
+  });
+
+  uploadFolder?.addEventListener('change', () => {
+    folderManuallyPicked = true;
+    const isHeroVid = uploadFolder.value === 'videos/hero';
+    if (uploadSetHeroRow) uploadSetHeroRow.hidden = !isHeroVid;
+    if (uploadSetHero) uploadSetHero.checked = isHeroVid;
+  });
+
+  async function uploadToGitHubDirect(file, folder, safeName, setAsHero) {
+    if (file.size > 95 * 1024 * 1024) {
+      throw new Error('File exceeds GitHub 100 MB blob limit. Please compress below 95 MB.');
+    }
+
+    const publicPath = `/${folder}/${safeName}`;
+    const ghAssetPath = `public${publicPath}`;
+    const isVideo = /\.(mp4|webm|mov|ogg)$/i.test(safeName);
+
+    setUploadProgress(15, 'Encoding file for GitHub…');
+    const buf = await file.arrayBuffer();
+    const base64Content = arrayBufferToBase64(buf);
+
+    setUploadProgress(40, 'Uploading blob to GitHub…');
+    const blobRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/git/blobs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: base64Content, encoding: 'base64' }),
+    });
+    if (!blobRes.ok) {
+      const errData = await blobRes.json().catch(() => ({}));
+      throw new Error(errData.message || `GitHub blob upload failed (${blobRes.status})`);
+    }
+    const blobData = await blobRes.json();
+
+    setUploadProgress(65, 'Reading repository head…');
+    const refRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/git/ref/heads/main`);
+    if (!refRes.ok) throw new Error('Failed to read main branch ref on GitHub.');
+    const refData = await refRes.json();
+    const headSha = refData.object.sha;
+
+    const commitRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/git/commits/${headSha}`);
+    if (!commitRes.ok) throw new Error('Failed to read latest commit on GitHub.');
+    const commitData = await commitRes.json();
+
+    const treeItems = [
+      { path: ghAssetPath, mode: '100644', type: 'blob', sha: blobData.sha },
+    ];
+
+    if (setAsHero && isVideo) {
+      setUploadProgress(75, 'Updating hero configuration…');
+      const heroRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/contents/src/content/hero/company.yaml?ref=main`);
+      if (!heroRes.ok) throw new Error('Failed to read hero config on GitHub.');
+      const heroData = await heroRes.json();
+      const decodedYaml = new TextDecoder().decode(
+        Uint8Array.from(atob((heroData.content || '').replace(/\n/g, '')), (c) => c.charCodeAt(0)),
+      );
+      const updatedYaml = updateHeroYamlString(decodedYaml, publicPath);
+      const yamlBlobRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/git/blobs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: updatedYaml, encoding: 'utf-8' }),
+      });
+      if (!yamlBlobRes.ok) throw new Error('Failed to stage updated hero config.');
+      const yamlBlob = await yamlBlobRes.json();
+      treeItems.push({ path: 'src/content/hero/company.yaml', mode: '100644', type: 'blob', sha: yamlBlob.sha });
+    }
+
+    setUploadProgress(88, 'Creating commit on main…');
+    const newTreeRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/git/trees`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base_tree: commitData.tree.sha, tree: treeItems }),
+    });
+    if (!newTreeRes.ok) throw new Error('Failed to create Git tree on GitHub.');
+    const newTree = await newTreeRes.json();
+
+    const newCommitRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/git/commits`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: setAsHero && isVideo
+          ? `chore(media): upload ${safeName} and set as hero background`
+          : `chore(media): upload ${safeName} via CMS Media Library`,
+        tree: newTree.sha,
+        parents: [headSha],
+      }),
+    });
+    if (!newCommitRes.ok) throw new Error('Failed to create Git commit on GitHub.');
+    const newCommit = await newCommitRes.json();
+
+    const patchRes = await ghFetch(`https://api.github.com/repos/${ghRepo}/git/refs/heads/main`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sha: newCommit.sha }),
+    });
+    if (!patchRes.ok) throw new Error('Failed to advance main branch on GitHub.');
+
+    setUploadProgress(100, 'Uploaded & committed to GitHub!');
+    return { path: publicPath, fileName: safeName, size: file.size, isVideo, setAsHero: setAsHero && isVideo };
+  }
+
+  function appendUploadedCard(item, previewUrl) {
+    if (!mediaGrid) {
+      window.location.reload();
+      return;
+    }
+
+    const existing = document.querySelector(`.asset-card[data-path="${item.path}"]`);
+    if (existing) existing.remove();
+    const existingRow = document.querySelector(`.table-row[data-path="${item.path}"]`);
+    if (existingRow) existingRow.remove();
+
+    const ext = item.fileName.split('.').pop().toUpperCase();
+    const cat = item.path.startsWith('/images/projects/')
+      ? 'Projects'
+      : item.path.startsWith('/images/hero/') || item.path.startsWith('/videos/hero/')
+        ? 'Hero Media'
+        : 'Site Assets';
+    const catSlug = cat.toLowerCase().replace(/ /g, '-');
+    const thumbSrc = previewUrl || item.path;
+
+    const card = document.createElement('article');
+    card.className = `asset-card${item.setAsHero ? '' : ' is-unreferenced'}`;
+    card.dataset.path = item.path;
+    card.dataset.name = item.fileName.toLowerCase();
+    card.dataset.filename = item.fileName.toLowerCase();
+    card.dataset.cat = catSlug;
+    card.dataset.inuse = item.setAsHero ? 'true' : 'false';
+    card.dataset.size = String(item.size);
+    card.dataset.usedin = item.setAsHero ? 'content/hero/company.yaml' : '';
+    if (previewUrl) card.dataset.previewUrl = previewUrl;
+
+    card.innerHTML = `
+      <div class="card-thumb" data-preview-path="${item.path}" data-is-video="${item.isVideo ? 'true' : 'false'}" data-name="${item.fileName}">
+        <label class="card-checkbox-label" onclick="event.stopPropagation();">
+          <input type="checkbox" class="app-checkbox item-checkbox" value="${item.path}" />
+        </label>
+        ${item.isVideo
+          ? `<div class="video-container"><video src="${thumbSrc}" muted playsinline preload="metadata" class="thumb-media"></video><span class="video-badge">VIDEO</span></div>`
+          : `<img src="${thumbSrc}" alt="${item.fileName}" class="thumb-media" />`
+        }
+        <div class="thumb-overlay"><span class="preview-prompt"><span>Inspect</span></span></div>
+        <div class="card-status-badge">
+          ${item.setAsHero
+            ? '<span class="status-tag tag-hero">Active Hero</span>'
+            : '<span class="status-tag tag-warning">Unreferenced</span>'
+          }
+        </div>
+      </div>
+      <div class="card-details">
+        <div class="name-row"><span class="file-name" title="${item.path}">${item.fileName}</span></div>
+        <div class="meta-row">
+          <span class="meta-cat">${cat}</span>
+          <span class="meta-dot">&bull;</span>
+          <span class="meta-ext">${ext}</span>
+          <span class="meta-dot">&bull;</span>
+          <span class="meta-size">${fmtBytes(item.size)}</span>
+        </div>
+        <div class="usage-row ${item.setAsHero ? '' : 'is-unused-note'}">
+          ${item.setAsHero
+            ? '<span class="usage-label">Used in:</span><span class="usage-files">company.yaml</span>'
+            : '<span>Not linked in content</span>'
+          }
+        </div>
+        <div class="card-actions">
+          <div class="card-actions-left">
+            <button type="button" class="btn-copy-path" data-copy-path="${item.path}"><span>Copy Path</span></button>
+            ${item.isVideo
+              ? `<button type="button" class="btn-set-hero${item.setAsHero ? ' is-active-hero' : ''}" data-set-hero="${item.path}" ${item.setAsHero ? 'disabled' : ''}><span>${item.setAsHero ? 'Active Hero' : 'Set as Hero'}</span></button>`
+              : ''
+            }
+          </div>
+          <button type="button" class="btn-delete-card" data-delete-path="${item.path}" title="Delete ${item.fileName}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    `;
+
+    mediaGrid.prepend(card);
+    if (item.setAsHero) {
+      syncActiveHeroUI(item.path);
+    } else {
+      updateStats();
+    }
+    applyFilters();
+  }
+
+  uploadSubmitBtn?.addEventListener('click', async () => {
+    if (!pendingUploadFile) return;
+    const folder = uploadFolder?.value || 'videos/hero';
+    const rawName = (uploadFileName?.value || pendingUploadFile.name).trim();
+    const safeName = rawName.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9._-]/g, '') || pendingUploadFile.name;
+    const setAsHero = Boolean(uploadSetHero?.checked && folder === 'videos/hero');
+
+    uploadSubmitBtn.disabled = true;
+    if (uploadCancelBtn) uploadCancelBtn.disabled = true;
+
+    try {
+      let result;
+      if (isDevEnv) {
+        setUploadProgress(40, 'Saving to local workspace…');
+        const fd = new FormData();
+        fd.append('file', pendingUploadFile);
+        fd.append('folder', folder);
+        fd.append('fileName', safeName);
+        fd.append('setAsHero', setAsHero ? 'true' : 'false');
+
+        const res = await fetch('/api/admin/media', { method: 'POST', body: fd });
+        result = await res.json();
+        if (!res.ok) throw new Error(result.error || 'Upload failed');
+        setUploadProgress(100, 'Saved!');
+      } else {
+        result = await uploadToGitHubDirect(pendingUploadFile, folder, safeName, setAsHero);
+      }
+
+      const previewUrl = isDevEnv ? result.path : URL.createObjectURL(pendingUploadFile);
+      appendUploadedCard(result, previewUrl);
+      closeUploadModal();
+      showToast(
+        isDevEnv
+          ? `Uploaded ${result.fileName}${result.setAsHero ? ' and set as Hero Video' : ''}`
+          : `Uploaded ${result.fileName} to GitHub${result.setAsHero ? ' & set as Hero Video' : ''}. Vercel is deploying.`,
+        'success',
+      );
+    } catch (err) {
+      setUploadProgress(0, err.message);
+      showToast(`Upload error: ${err.message}`, 'error');
+    } finally {
+      uploadSubmitBtn.disabled = false;
+      if (uploadCancelBtn) uploadCancelBtn.disabled = false;
     }
   });
 
@@ -1891,6 +2623,264 @@ body {
   background: var(--warning-bg);
   color: var(--warning-color);
   border: 1px solid var(--warning-border);
+}
+
+.tag-hero {
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid #0f172a;
+}
+
+.action-btn-primary {
+  background: var(--brand-color);
+  color: #ffffff;
+  border-color: var(--brand-color);
+}
+
+.action-btn-primary:hover:not(:disabled) {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+}
+
+/* ─── ACTIVE HERO STATUS BAR ─────────────────────────────── */
+.hero-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin-bottom: 20px;
+}
+
+.hero-status-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hero-status-badge {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: var(--brand-light);
+  color: var(--brand-color);
+  border: 1px solid var(--brand-border);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.hero-status-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.hero-status-path {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-main);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 8px;
+  border-radius: 5px;
+  word-break: break-all;
+}
+
+.card-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-set-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--brand-light);
+  border: 1px solid var(--brand-border);
+  border-radius: 5px;
+  padding: 5px 9px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--brand-color);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.btn-set-hero:hover:not(:disabled) {
+  background: var(--brand-color);
+  color: #ffffff;
+  border-color: var(--brand-color);
+}
+
+.btn-set-hero.is-active-hero,
+.btn-set-hero:disabled {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+  opacity: 0.85;
+  cursor: default;
+}
+
+/* ─── UPLOAD MODAL ────────────────────────────────────────── */
+.upload-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 560px;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+}
+
+.upload-body {
+  padding: 20px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.upload-dropzone {
+  border: 2px dashed var(--border-strong);
+  border-radius: 10px;
+  padding: 28px 20px;
+  text-align: center;
+  background: var(--bg-surface-subtle);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.is-dragover {
+  border-color: var(--brand-color);
+  background: var(--brand-light);
+  color: var(--brand-color);
+}
+
+.upload-drop-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.upload-browse-link {
+  color: var(--brand-color);
+  text-decoration: underline;
+}
+
+.upload-drop-sub {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+}
+
+.upload-file-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+}
+
+.upload-selected-name {
+  font-weight: 600;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-selected-size {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.upload-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.upload-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-body);
+}
+
+.upload-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  color: var(--text-main);
+  background: var(--bg-surface);
+  font-family: inherit;
+}
+
+.upload-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.upload-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upload-progress-track {
+  width: 100%;
+  height: 6px;
+  background: var(--bg-surface-inset);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.upload-progress-fill {
+  height: 100%;
+  background: var(--brand-color);
+  transition: width 0.25s ease;
+}
+
+.upload-status-text {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .upload-form-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .thumb-overlay {
