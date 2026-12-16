@@ -56,7 +56,6 @@
   transition:
     opacity  0.75s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
 }
 
 .reveal-up.is-visible,
@@ -72,7 +71,6 @@
   transition:
     opacity  0.75s cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms),
     transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms);
-  will-change: transform, opacity;
 }
 .reveal-batch.is-visible,
 .reveal-batch.is-revealed {
@@ -98,7 +96,6 @@
   transition:
     opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
 }
 .is-revealed .process-step,
 .is-visible .process-step {
@@ -170,7 +167,6 @@ button:focus-visible .char-clone {
   transition:
     opacity  0.4s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--char-i, 0) * 28ms),
     transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--char-i, 0) * 28ms);
-  will-change: transform, opacity;
 }
 .hl-char.is-char-visible {
   opacity: 1;
