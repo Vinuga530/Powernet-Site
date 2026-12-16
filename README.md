@@ -28,3 +28,7 @@ src/
 npm install
 npm run build
 ```
+
+## Android TV
+
+The site supports directional remote navigation on large, non-hover displays. Use the remote's arrow keys to move focus between links and controls, then select to activate them. Focus is visibly highlighted, and project gallery actions use native buttons for reliable remote and keyboard activation.

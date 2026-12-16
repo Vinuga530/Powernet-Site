@@ -441,3 +441,51 @@ a.button:active {
   outline-offset: 3px;
 }
 
+@media (min-width: 1024px) and (hover: none) {
+  :focus-visible {
+    outline: 4px solid #ffd54f !important;
+    outline-offset: 5px !important;
+    box-shadow: 0 0 0 2px #09090b !important;
+  }
+
+  .btn-pill,
+  button,
+  [role="button"] {
+    min-height: 56px;
+  }
+
+  .btn-pill {
+    padding-inline: 34px;
+  }
+
+  .ctrl-btn {
+    width: 56px;
+    height: 56px;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    height: 56px;
+    padding-inline: 8px;
+    font-size: 1.05rem;
+  }
+
+  .desktop-nav {
+    padding: 14px 28px;
+  }
+
+  .nav-list {
+    gap: 28px;
+  }
+
+  .social-icon,
+  .footer-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    min-height: 56px;
+  }
+}
+
