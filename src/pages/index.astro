@@ -1987,8 +1987,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
         });
       } else {
         const svgAnimations: Array<{
-          svg: Element;
-          paths: Array<{ el: SVGGeometryElement; length: number }>;
+          paths: SVGGeometryElement[];
           accent: HTMLElement | null;
         }> = [];
 
@@ -1998,42 +1997,39 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
 
           if (accent) accent.style.opacity = "0";
 
-          const pathData = Array.from(paths).map((path) => {
-            const length = path.getTotalLength();
-            path.style.strokeDasharray = String(length);
-            path.style.strokeDashoffset = String(length);
-            path.getBoundingClientRect();
-            return { el: path, length };
-          });
-
-          svgAnimations.push({ svg, paths: pathData, accent });
+          svgAnimations.push({ paths: Array.from(paths), accent });
         });
 
         const animateIcon = (iconData: {
-          paths: Array<{ el: SVGGeometryElement; length: number }>;
+          paths: SVGGeometryElement[];
           accent: HTMLElement | null;
         }) => {
-          let currentDelay = 0;
-          const totalLength = iconData.paths.reduce(
-            (sum, p) => sum + p.length,
-            0,
-          );
+          const pathData = iconData.paths.map((el) => {
+            const length = el.getTotalLength();
+            el.style.strokeDasharray = String(length);
+            el.style.strokeDashoffset = String(length);
+            return { el, length };
+          });
+          const totalLength = pathData.reduce((sum, path) => sum + path.length, 0);
           const totalDuration = 1400;
 
-          iconData.paths.forEach((p) => {
-            const duration = Math.max(
-              250,
-              (p.length / totalLength) * totalDuration,
-            );
-            p.el.style.transition = `stroke-dashoffset ${duration}ms cubic-bezier(0.22, 1, 0.36, 1) ${currentDelay}ms`;
-            p.el.style.strokeDashoffset = "0";
-            currentDelay += duration - 80;
-          });
+          requestAnimationFrame(() => {
+            let currentDelay = 0;
+            pathData.forEach((path) => {
+              const duration = Math.max(
+                250,
+                (path.length / totalLength) * totalDuration,
+              );
+              path.el.style.transition = `stroke-dashoffset ${duration}ms cubic-bezier(0.22, 1, 0.36, 1) ${currentDelay}ms`;
+              path.el.style.strokeDashoffset = "0";
+              currentDelay += duration - 80;
+            });
 
-          if (iconData.accent) {
-            iconData.accent.style.transition = `opacity 400ms ease ${currentDelay}ms`;
-            iconData.accent.style.opacity = "1";
-          }
+            if (iconData.accent) {
+              iconData.accent.style.transition = `opacity 400ms ease ${currentDelay}ms`;
+              iconData.accent.style.opacity = "1";
+            }
+          });
         };
 
         if (statsObserverInstance) {
