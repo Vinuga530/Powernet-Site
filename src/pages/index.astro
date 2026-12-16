@@ -2014,21 +2014,23 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
           const totalDuration = 1400;
 
           requestAnimationFrame(() => {
-            let currentDelay = 0;
-            pathData.forEach((path) => {
-              const duration = Math.max(
-                250,
-                (path.length / totalLength) * totalDuration,
-              );
-              path.el.style.transition = `stroke-dashoffset ${duration}ms cubic-bezier(0.22, 1, 0.36, 1) ${currentDelay}ms`;
-              path.el.style.strokeDashoffset = "0";
-              currentDelay += duration - 80;
-            });
+            requestAnimationFrame(() => {
+              let currentDelay = 0;
+              pathData.forEach((path) => {
+                const duration = Math.max(
+                  250,
+                  (path.length / totalLength) * totalDuration,
+                );
+                path.el.style.transition = `stroke-dashoffset ${duration}ms cubic-bezier(0.22, 1, 0.36, 1) ${currentDelay}ms`;
+                path.el.style.strokeDashoffset = "0";
+                currentDelay += duration - 80;
+              });
 
-            if (iconData.accent) {
-              iconData.accent.style.transition = `opacity 400ms ease ${currentDelay}ms`;
-              iconData.accent.style.opacity = "1";
-            }
+              if (iconData.accent) {
+                iconData.accent.style.transition = `opacity 400ms ease ${currentDelay}ms`;
+                iconData.accent.style.opacity = "1";
+              }
+            });
           });
         };
 
