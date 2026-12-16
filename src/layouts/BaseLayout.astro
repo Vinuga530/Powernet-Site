@@ -243,6 +243,99 @@ const {
         });
       });
     </script>
+    <script>
+      const tvViewport = window.matchMedia(
+        "(min-width: 1024px) and (hover: none)",
+      );
+
+      if (tvViewport.matches) {
+        const focusableSelector =
+          'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+        const directions = {
+          ArrowUp: { x: 0, y: -1 },
+          ArrowDown: { x: 0, y: 1 },
+          ArrowLeft: { x: -1, y: 0 },
+          ArrowRight: { x: 1, y: 0 },
+        };
+
+        const isVisibleFocusable = (element: HTMLElement) => {
+          if (element.closest('[aria-hidden="true"], [inert]')) return false;
+          const style = window.getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          return (
+            style.display !== "none" &&
+            style.visibility !== "hidden" &&
+            rect.width > 0 &&
+            rect.height > 0
+          );
+        };
+
+        document.addEventListener("keydown", (event) => {
+          const direction = directions[event.key as keyof typeof directions];
+          if (!direction || event.altKey || event.ctrlKey || event.metaKey) return;
+
+          const target = event.target;
+          if (
+            target instanceof HTMLElement &&
+            (target.isContentEditable ||
+              target.matches("input, select, textarea"))
+          ) {
+            return;
+          }
+
+          if (document.querySelector(".loader-overlay:not(.is-hidden)")) return;
+
+          const dialog = document.querySelector<HTMLElement>(
+            '[role="dialog"][aria-modal="true"]:not([aria-hidden="true"])',
+          );
+          const scope: ParentNode = dialog ?? document;
+          const candidates = Array.from(
+            scope.querySelectorAll<HTMLElement>(focusableSelector),
+          ).filter(isVisibleFocusable);
+          if (!candidates.length) return;
+
+          const active =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
+          let next: HTMLElement | undefined;
+
+          if (!active || active === document.body || active === document.documentElement) {
+            next = candidates[0];
+          } else {
+            const origin = active.getBoundingClientRect();
+            const originX = origin.left + origin.width / 2;
+            const originY = origin.top + origin.height / 2;
+            let bestScore = Number.POSITIVE_INFINITY;
+
+            for (const candidate of candidates) {
+              if (candidate === active) continue;
+              const rect = candidate.getBoundingClientRect();
+              const dx = rect.left + rect.width / 2 - originX;
+              const dy = rect.top + rect.height / 2 - originY;
+              const primary = dx * direction.x + dy * direction.y;
+              if (primary <= 1) continue;
+
+              const cross = Math.abs(dx * direction.y - dy * direction.x);
+              const score = primary + cross * 2;
+              if (score < bestScore) {
+                bestScore = score;
+                next = candidate;
+              }
+            }
+          }
+
+          if (!next) return;
+          event.preventDefault();
+          next.focus({ preventScroll: true });
+          next.scrollIntoView({
+            block: "nearest",
+            inline: "nearest",
+            behavior: "smooth",
+          });
+        });
+      }
+    </script>
   </body>
 </html>
 
