@@ -55,32 +55,73 @@ const defaultProjects = [
   }
 ];
 
-const projects = entries.length > 0 ? entries.map((entry, index) => ({
-  id: `Project ${String(index + 1).padStart(2, "0")}`,
+const rawProjects = entries.length > 0 ? entries.map((entry) => ({
   client: entry.data?.client ?? "Powernet Installation",
   title: entry.data?.title ?? "",
   category: entry.data?.category ?? "Infrastructure",
   year: String(entry.data?.year ?? new Date().getFullYear()),
+  status: entry.data?.status === "ongoing" ? "ongoing" : "completed",
   image: entry.data?.image || "",
   summary: entry.data?.summary ?? "",
   specs: Array.isArray(entry.data?.specs) ? entry.data.specs : [],
-})) : defaultProjects;
+})) : defaultProjects.map((p) => ({ ...p, status: "completed" }));
 
-const total = projects.length;
-const current = projects[0];
-const prevProject = total > 1 ? projects[total - 1] : current;
-const nextProject = total > 1 ? projects[1] : current;
+const completedProjects = rawProjects
+  .filter((p) => p.status === "completed")
+  .map((p, index) => ({ ...p, id: `Project ${String(index + 1).padStart(2, "0")}` }));
+
+const ongoingProjects = rawProjects
+  .filter((p) => p.status === "ongoing")
+  .map((p, index) => ({ ...p, id: `Project ${String(index + 1).padStart(2, "0")}` }));
+
+const initialProjects = completedProjects.length > 0 ? completedProjects : ongoingProjects;
+const initialStatus = completedProjects.length > 0 ? "completed" : "ongoing";
+const total = initialProjects.length;
+const current = initialProjects[0];
+const prevProject = total > 1 ? initialProjects[total - 1] : current;
+const nextProject = total > 1 ? initialProjects[1] : current;
 ---
 
 <section id="projects" class="projects-focal-section">
   <div class="projects-container">
     <div class="projects-header scroll-reveal reveal-up">
-      <span class="projects-eyebrow">Completed Work</span>
-      <h2 class="projects-headline">Recent Installations.</h2>
+      <div class="projects-header-copy">
+        <span class="projects-eyebrow" id="projectsEyebrow">
+          {initialStatus === "completed" ? "Completed Work" : "On Going Work"}
+        </span>
+        <h2 class="projects-headline" id="projectsHeadline">
+          {initialStatus === "completed" ? "Recent Installations." : "Active Installations."}
+        </h2>
+      </div>
+
+      <div class="projects-tabs" role="tablist" aria-label="Project status">
+        <button
+          type="button"
+          class={`projects-tab${initialStatus === "completed" ? " is-active" : ""}`}
+          role="tab"
+          aria-selected={initialStatus === "completed" ? "true" : "false"}
+          aria-controls="focalStage"
+          data-status="completed"
+        >
+          <span>Completed</span>
+          <span class="tab-count">{completedProjects.length}</span>
+        </button>
+        <button
+          type="button"
+          class={`projects-tab${initialStatus === "ongoing" ? " is-active" : ""}`}
+          role="tab"
+          aria-selected={initialStatus === "ongoing" ? "true" : "false"}
+          aria-controls="focalStage"
+          data-status="ongoing"
+        >
+          <span>On Going</span>
+          <span class="tab-count">{ongoingProjects.length}</span>
+        </button>
+      </div>
     </div>
 
     <!-- asymmetric focal stage -->
-    <div class="focal-stage" id="focalStage">
+    <div class={`focal-stage${total === 1 ? " is-single" : ""}`} id="focalStage" hidden={total === 0}>
       <!-- left offset preview (floated high) -->
       <button type="button" class="flank-card flank-left" id="flankLeft" aria-label="View previous project">
         <div class="flank-img-wrap">
@@ -128,11 +169,17 @@ const nextProject = total > 1 ? projects[1] : current;
       </button>
     </div>
 
+    <!-- empty state -->
+    <div class="projects-empty" id="projectsEmpty" hidden={total > 0}>
+      <p class="projects-empty-title" id="projectsEmptyTitle">No ongoing projects listed yet.</p>
+      <p class="projects-empty-copy" id="projectsEmptyCopy">Check back soon for updates from our active project sites.</p>
+    </div>
+
     <!-- navigation arrows -->
-    <div class="focal-controls">
-      <button type="button" class="ctrl-btn" id="ctrlPrev" aria-label="Previous installation">&larr;</button>
+    <div class="focal-controls" id="focalControls" hidden={total <= 0}>
+      <button type="button" class="ctrl-btn" id="ctrlPrev" aria-label="Previous installation" disabled={total <= 1}>&larr;</button>
       <span class="ctrl-counter" id="ctrlCounter">{total > 0 ? `1 / ${total}` : "0 / 0"}</span>
-      <button type="button" class="ctrl-btn" id="ctrlNext" aria-label="Next installation">&rarr;</button>
+      <button type="button" class="ctrl-btn" id="ctrlNext" aria-label="Next installation" disabled={total <= 1}>&rarr;</button>
     </div>
   </div>
 
@@ -167,7 +214,116 @@ const nextProject = total > 1 ? projects[1] : current;
   }
 
   .projects-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
     margin-bottom: 64px;
+  }
+
+  .projects-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  .projects-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: #3f434c;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition:
+      background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .projects-tab:hover:not(.is-active) {
+    color: #090a0c;
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .projects-tab.is-active {
+    background: #090a0c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(9, 10, 12, 0.16);
+  }
+
+  .projects-tab .tab-count {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    font-weight: 700;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.07);
+    color: #3f434c;
+  }
+
+  .projects-tab.is-active .tab-count {
+    background: #c91818;
+    color: #ffffff;
+  }
+
+  .focal-stage.is-single {
+    grid-template-columns: minmax(0, 960px);
+    justify-content: center;
+  }
+
+  .focal-stage.is-single .flank-card {
+    display: none;
+  }
+
+  .projects-empty {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 28px;
+    padding: 72px 24px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+  }
+
+  .projects-empty-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #090a0c;
+    margin-bottom: 8px;
+  }
+
+  .projects-empty-copy {
+    font-size: 0.98rem;
+    color: #555964;
+    margin: 0;
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  [hidden] {
+    display: none !important;
   }
 
   .projects-eyebrow {
@@ -592,6 +748,12 @@ const nextProject = total > 1 ? projects[1] : current;
 
     .projects-header {
       margin-bottom: 40px;
+      align-items: flex-start;
+    }
+
+    .projects-tab {
+      padding: 9px 16px;
+      font-size: 0.85rem;
     }
 
     .center-focus-unit {
@@ -634,11 +796,45 @@ const nextProject = total > 1 ? projects[1] : current;
   }
 </style>
 
-<script define:vars={{ projects }}>
+<script define:vars={{ completedProjects, ongoingProjects, initialStatus }}>
   const initFocalGallery = () => {
-    if (!projects || !projects.length) return;
+    const section = document.getElementById("projects");
+    if (!section || section.dataset.galleryInit === "true") return;
+    section.dataset.galleryInit = "true";
+
+    const groups = {
+      completed: completedProjects || [],
+      ongoing: ongoingProjects || [],
+    };
+    const copyByStatus = {
+      completed: {
+        eyebrow: "Completed Work",
+        headline: "Recent Installations.",
+        emptyTitle: "No completed projects listed yet.",
+        emptyCopy: "Completed installations will appear here once published.",
+      },
+      ongoing: {
+        eyebrow: "On Going Work",
+        headline: "Active Installations.",
+        emptyTitle: "No ongoing projects listed yet.",
+        emptyCopy: "Check back soon for updates from our active project sites.",
+      },
+    };
+
+    let activeStatus = initialStatus || "completed";
     let currentIndex = 0;
-    const total = projects.length;
+    let isTransitioning = false;
+
+    const getActiveList = () => groups[activeStatus] || [];
+
+    const eyebrowEl = document.getElementById("projectsEyebrow");
+    const headlineEl = document.getElementById("projectsHeadline");
+    const tabButtons = section.querySelectorAll(".projects-tab");
+    const focalStage = document.getElementById("focalStage");
+    const focalControls = document.getElementById("focalControls");
+    const emptyState = document.getElementById("projectsEmpty");
+    const emptyTitle = document.getElementById("projectsEmptyTitle");
+    const emptyCopy = document.getElementById("projectsEmptyCopy");
 
     /* center references */
     const focusImage = document.getElementById("focusImage");
@@ -674,12 +870,43 @@ const nextProject = total > 1 ? projects[1] : current;
     const popoutClose = document.getElementById("popoutClose");
 
     const render = () => {
-      const current = projects[currentIndex];
-      if (!current) return;
+      const list = getActiveList();
+      const total = list.length;
+      const copy = copyByStatus[activeStatus];
+
+      if (eyebrowEl) eyebrowEl.textContent = copy.eyebrow;
+      if (headlineEl) headlineEl.textContent = copy.headline;
+
+      tabButtons.forEach((btn) => {
+        const isActive = btn.dataset.status === activeStatus;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-selected", String(isActive));
+      });
+
+      if (total === 0) {
+        if (focalStage) focalStage.hidden = true;
+        if (focalControls) focalControls.hidden = true;
+        if (emptyState) emptyState.hidden = false;
+        if (emptyTitle) emptyTitle.textContent = copy.emptyTitle;
+        if (emptyCopy) emptyCopy.textContent = copy.emptyCopy;
+        return;
+      }
+
+      if (emptyState) emptyState.hidden = true;
+      if (focalStage) {
+        focalStage.hidden = false;
+        focalStage.classList.toggle("is-single", total === 1);
+      }
+      if (focalControls) focalControls.hidden = false;
+      if (ctrlPrev) ctrlPrev.disabled = total <= 1;
+      if (ctrlNext) ctrlNext.disabled = total <= 1;
+
+      if (currentIndex >= total) currentIndex = 0;
+      const current = list[currentIndex];
       const prevIndex = (currentIndex - 1 + total) % total;
       const nextIndex = (currentIndex + 1) % total;
-      const prev = projects[prevIndex] || current;
-      const next = projects[nextIndex] || current;
+      const prev = list[prevIndex] || current;
+      const next = list[nextIndex] || current;
 
       /* update center card */
       if (focusImage) {
@@ -694,7 +921,7 @@ const nextProject = total > 1 ? projects[1] : current;
       if (focusSummary) focusSummary.textContent = current.summary || "";
       if (focusSpecs) {
         focusSpecs.innerHTML = "";
-        (current.specs || []).forEach(s => {
+        (current.specs || []).forEach((s) => {
           const li = document.createElement("li");
           li.textContent = s;
           focusSpecs.appendChild(li);
@@ -714,10 +941,9 @@ const nextProject = total > 1 ? projects[1] : current;
       if (ctrlCounter) ctrlCounter.textContent = `${currentIndex + 1} / ${total}`;
     };
 
-    let isTransitioning = false;
-
     const transitionTo = (newIndex, direction = 1) => {
-      if (isTransitioning || newIndex === currentIndex) return;
+      const list = getActiveList();
+      if (isTransitioning || list.length <= 1 || newIndex === currentIndex) return;
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (prefersReduced) {
         currentIndex = newIndex;
@@ -790,14 +1016,28 @@ const nextProject = total > 1 ? projects[1] : current;
     };
 
     const prev = () => {
+      const total = getActiveList().length;
+      if (total <= 1) return;
       const targetIndex = (currentIndex - 1 + total) % total;
       transitionTo(targetIndex, -1);
     };
 
     const next = () => {
+      const total = getActiveList().length;
+      if (total <= 1) return;
       const targetIndex = (currentIndex + 1) % total;
       transitionTo(targetIndex, 1);
     };
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const status = btn.dataset.status;
+        if (!status || status === activeStatus || isTransitioning) return;
+        activeStatus = status;
+        currentIndex = 0;
+        render();
+      });
+    });
 
     ctrlPrev?.addEventListener("click", prev);
     ctrlNext?.addEventListener("click", next);
@@ -806,8 +1046,8 @@ const nextProject = total > 1 ? projects[1] : current;
 
     /* image popout */
     const openPopout = () => {
-      const current = projects[currentIndex];
-      if (!popout || !popoutTarget || !popoutMeta) return;
+      const current = getActiveList()[currentIndex];
+      if (!current || !popout || !popoutTarget || !popoutMeta) return;
       popoutTarget.src = current.image;
       popoutMeta.textContent = `${current.client} — ${current.title}`;
       popout.classList.add("is-active");

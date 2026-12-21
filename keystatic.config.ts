@@ -74,6 +74,15 @@ export default config({
           description: 'e.g. "Electrical & UPS", "Network Infrastructure"',
         }),
         year: fields.integer({ label: 'Year', defaultValue: new Date().getFullYear() }),
+        status: fields.select({
+          label: 'Project Status',
+          description: 'Choose whether this project appears under Completed or On Going.',
+          options: [
+            { label: 'Completed', value: 'completed' },
+            { label: 'On Going', value: 'ongoing' },
+          ],
+          defaultValue: 'completed',
+        }),
         image: fields.image({
           label: 'Project Photo',
           description: 'Upload a project photo directly from your device (JPG, PNG, WebP)',

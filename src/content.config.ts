@@ -8,6 +8,7 @@ const projectsCollection = defineCollection({
     title: z.string(),
     category: z.string(),
     year: z.number(),
+    status: z.enum(['completed', 'ongoing']).default('completed'),
     image: z.string().nullable().optional(),
     summary: z.string(),
     specs: z.array(z.string()),
