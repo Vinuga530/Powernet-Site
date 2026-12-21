@@ -1,0 +1,343 @@
+---
+import { Image } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { events } from "../data/events";
+
+const dateFormatter = new Intl.DateTimeFormat("en-LK", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+---
+
+<BaseLayout
+  title="Events | Powernet (Pvt) Ltd"
+  description="Find event announcements and updates from Powernet (Pvt) Ltd."
+>
+  <!--
+  THESIS: An honest home for Powernet event announcements, not a fictional event catalogue.
+  OWN-WORLD: Powernet charcoal, white, and red with Inter display type and Roboto Mono metadata.
+  STORY: Visitors find the event archive; when there is no verified content, the empty state says so.
+  FIRST VIEWPORT: A wide charcoal hero pairs the large Events title and introduction with a restrained calendar illustration.
+  FORM: A branded editorial hero followed by an event grid or a single, clear empty state.
+  -->
+  <section class="events-hero" aria-labelledby="events-title">
+    <div class="container events-hero-inner">
+      <div class="events-hero-copy">
+        <h1 id="events-title" class="text-display-xl">Events</h1>
+        <p class="text-body-large">
+          Find event announcements and recaps from Powernet.
+        </p>
+      </div>
+
+      <svg
+        class="events-hero-visual"
+        viewBox="0 0 420 340"
+        fill="none"
+        role="img"
+        aria-label="Calendar illustration"
+      >
+        <rect
+          x="75"
+          y="54"
+          width="270"
+          height="232"
+          rx="12"
+          stroke="white"
+          stroke-opacity=".72"
+          stroke-width="2"
+        />
+        <path
+          d="M75 116h270M133 36v38M287 36v38"
+          stroke="white"
+          stroke-opacity=".72"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <path d="M98 146h224" stroke="white" stroke-opacity=".2" />
+        <path d="M98 265h224" stroke="white" stroke-opacity=".2" />
+        <path
+          d="M121 167v75M166 167v75M211 167v75M256 167v75M301 167v75"
+          stroke="white"
+          stroke-opacity=".16"
+        />
+        <path
+          d="M98 192h224M98 217h224M98 242h224"
+          stroke="white"
+          stroke-opacity=".16"
+        />
+        <rect x="174" y="169" width="29" height="19" rx="3" fill="#d32f2f" />
+        <path
+          d="M305 90h23"
+          stroke="#d32f2f"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <circle cx="121" cy="90" r="4" fill="white" fill-opacity=".72" />
+        <circle cx="136" cy="90" r="4" fill="white" fill-opacity=".72" />
+      </svg>
+    </div>
+  </section>
+
+  <section class="events-listing container" aria-labelledby="events-listing-title">
+    <div class="events-listing-heading">
+      <h2 id="events-listing-title" class="text-display">Event updates</h2>
+      <p class="text-body">
+        Announcements and recaps from Powernet.
+      </p>
+    </div>
+
+    {
+      events.length > 0 ? (
+        <div class="events-grid">
+          {events.map((event) => (
+            <article class="event-card">
+              <Image
+                src={event.image}
+                alt={event.title}
+                class="event-image"
+                widths={[480, 720, 960]}
+                sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
+                formats={["avif", "webp"]}
+                quality={80}
+                loading="lazy"
+              />
+              <div class="event-card-content">
+                {(event.category || event.date) && (
+                  <div class="event-meta">
+                    {event.category && <span>{event.category}</span>}
+                    {event.date && (
+                      <time datetime={event.date}>
+                        {dateFormatter.format(new Date(`${event.date}T00:00:00Z`))}
+                      </time>
+                    )}
+                  </div>
+                )}
+                <h3>{event.title}</h3>
+                {event.description && <p>{event.description}</p>}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div class="events-empty" role="status">
+          <svg
+            class="events-empty-icon"
+            viewBox="0 0 48 48"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="7"
+              y="10"
+              width="34"
+              height="31"
+              rx="4"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+            <path
+              d="M7 19h34M17 6v8M31 6v8"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M17 27h5M26 27h5M17 33h5"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+            <circle cx="32" cy="33" r="2" fill="var(--color-brand)" />
+          </svg>
+          <div>
+            <h3>No event updates just yet.</h3>
+            <p>New announcements and recaps will appear here when available.</p>
+          </div>
+        </div>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .events-hero {
+    display: flex;
+    align-items: center;
+    min-height: min(650px, 78svh);
+    padding-block: clamp(8rem, 14vw, 11rem) clamp(4rem, 7vw, 6rem);
+    background: #0d0e12;
+    color: var(--color-dark-foreground);
+    overflow: hidden;
+  }
+
+  .events-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+    align-items: center;
+    gap: clamp(2rem, 7vw, 7rem);
+  }
+
+  .events-hero-copy h1 {
+    margin: 0;
+  }
+
+  .events-hero-copy p {
+    max-width: 34rem;
+    margin: var(--space-lg) 0 0;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .events-hero-visual {
+    display: block;
+    width: min(100%, 390px);
+    justify-self: center;
+  }
+
+  .events-listing {
+    padding-top: var(--space-2xl);
+    padding-bottom: var(--space-2xl);
+  }
+
+  .events-listing-heading {
+    margin-bottom: var(--space-xl);
+  }
+
+  .events-listing-heading h2 {
+    margin: 0;
+  }
+
+  .events-listing-heading p {
+    margin: var(--space-sm) 0 0;
+    max-width: 40rem;
+    color: var(--color-muted);
+  }
+
+  .events-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg);
+  }
+
+  .event-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-background);
+  }
+
+  .event-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+
+  .event-card-content {
+    padding: var(--space-lg);
+  }
+
+  .event-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-sm);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-technical-meta);
+  }
+
+  .event-card h3 {
+    margin: 0;
+    font-size: var(--text-h3);
+    line-height: 1.25;
+  }
+
+  .event-card p {
+    margin: var(--space-sm) 0 0;
+    color: var(--color-muted);
+    line-height: 1.6;
+  }
+
+  .events-empty {
+    display: flex;
+    align-items: center;
+    gap: var(--space-lg);
+    padding-block: var(--space-xl);
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .events-empty-icon {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+    color: var(--color-foreground);
+  }
+
+  .events-empty h3 {
+    margin: 0;
+    font-size: var(--text-h3);
+  }
+
+  .events-empty p {
+    margin: var(--space-xs) 0 0;
+    color: var(--color-muted);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 900px) {
+    .events-hero {
+      min-height: auto;
+    }
+
+    .events-hero-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr);
+      gap: var(--space-lg);
+    }
+
+    .events-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .events-hero {
+      padding-top: 8.5rem;
+      padding-bottom: var(--space-xl);
+    }
+
+    .events-hero-inner {
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+    }
+
+    .events-hero-visual {
+      width: min(78%, 280px);
+      justify-self: end;
+      margin-top: -0.5rem;
+      margin-right: 0.25rem;
+    }
+
+    .events-listing {
+      padding-top: var(--space-xl);
+    }
+
+    .events-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .events-empty {
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .events-empty-icon {
+      width: 40px;
+      height: 40px;
+    }
+  }
+</style>
