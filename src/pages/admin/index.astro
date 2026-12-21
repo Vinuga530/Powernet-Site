@@ -10,48 +10,49 @@ if (!import.meta.env.DEV && !ghToken) {
 }
 
 const isDev = import.meta.env.DEV;
+const keystaticBase = isDev ? '/keystatic' : '/keystatic/branch/main';
 const collections = [
   {
     title: 'Events',
     description: 'Event titles, images, dates, and optional summaries.',
-    href: '/keystatic/collection/events',
-    createHref: '/keystatic/collection/events/create',
+    href: `${keystaticBase}/collection/events`,
+    createHref: `${keystaticBase}/collection/events/create`,
     createLabel: 'Add event',
   },
   {
     title: 'Projects',
     description: 'Completed work and project details.',
-    href: '/keystatic/collection/projects',
-    createHref: '/keystatic/collection/projects/create',
+    href: `${keystaticBase}/collection/projects`,
+    createHref: `${keystaticBase}/collection/projects/create`,
     createLabel: 'Add project',
   },
   {
     title: 'Services',
     description: 'Service descriptions and scope.',
-    href: '/keystatic/collection/services',
-    createHref: '/keystatic/collection/services/create',
+    href: `${keystaticBase}/collection/services`,
+    createHref: `${keystaticBase}/collection/services/create`,
     createLabel: 'Add service',
   },
   {
     title: 'Department Hotlines',
     description: 'Department names and contact numbers.',
-    href: '/keystatic/collection/hotlines',
-    createHref: '/keystatic/collection/hotlines/create',
+    href: `${keystaticBase}/collection/hotlines`,
+    createHref: `${keystaticBase}/collection/hotlines/create`,
     createLabel: 'Add hotline',
   },
   {
     title: 'Process Steps',
     description: 'The steps shown in How We Work.',
-    href: '/keystatic/collection/processSteps',
-    createHref: '/keystatic/collection/processSteps/create',
+    href: `${keystaticBase}/collection/processSteps`,
+    createHref: `${keystaticBase}/collection/processSteps/create`,
     createLabel: 'Add step',
   },
 ];
 const singletons = [
-  { title: 'Company Info', description: 'Address, contact, and map details.', href: '/keystatic/singleton/settings' },
-  { title: 'Company Stats', description: 'The figures shown on the website.', href: '/keystatic/singleton/stats' },
-  { title: 'Homepage Hero', description: 'Homepage headline, buttons, and background media.', href: '/keystatic/singleton/hero' },
-  { title: 'Homepage About', description: 'Homepage company introduction and specialties.', href: '/keystatic/singleton/homepageAbout' },
+  { title: 'Company Info', description: 'Address, contact, and map details.', href: `${keystaticBase}/singleton/settings` },
+  { title: 'Company Stats', description: 'The figures shown on the website.', href: `${keystaticBase}/singleton/stats` },
+  { title: 'Homepage Hero', description: 'Homepage headline, buttons, and background media.', href: `${keystaticBase}/singleton/hero` },
+  { title: 'Homepage About', description: 'Homepage company introduction and specialties.', href: `${keystaticBase}/singleton/homepageAbout` },
 ];
 ---
 
