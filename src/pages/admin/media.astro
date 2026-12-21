@@ -95,6 +95,7 @@ const mediaItems = [];
 
 function determineCategory(relPathSlash) {
   if (relPathSlash.startsWith('/images/events/')) return 'Events';
+  if (relPathSlash.startsWith('/videos/events/')) return 'Events';
   if (relPathSlash.startsWith('/images/projects/')) return 'Projects';
   if (relPathSlash.startsWith('/images/hero/') || relPathSlash.startsWith('/videos/hero/')) return 'Hero Media';
   if (relPathSlash.startsWith('/images/icons/')) return 'Icons';
@@ -865,6 +866,7 @@ function fmtBytes(b) {
             <span class="upload-label">Destination Folder</span>
             <select id="uploadFolder" class="upload-input">
               <option value="videos/hero">Hero Background Video (/videos/hero/)</option>
+              <option value="videos/events">Events Background Video (/videos/events/)</option>
               <option value="images/hero">Hero Background Image (/images/hero/)</option>
               <option value="images/events">Event Images (/images/events/)</option>
               <option value="images/projects">Projects Photo (/images/projects/)</option>
@@ -1862,7 +1864,7 @@ function fmtBytes(b) {
     if (existingRow) existingRow.remove();
 
     const ext = item.fileName.split('.').pop().toUpperCase();
-    const cat = item.path.startsWith('/images/events/')
+    const cat = item.path.startsWith('/images/events/') || item.path.startsWith('/videos/events/')
       ? 'Events'
       : item.path.startsWith('/images/projects/')
       ? 'Projects'

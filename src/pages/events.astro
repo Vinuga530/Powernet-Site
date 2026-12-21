@@ -1,8 +1,12 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getEvents } from "../data/events";
+import { getEntry } from "astro:content";
 
 const events = await getEvents();
+const eventsHeroEntry = await getEntry("eventsHero", "events");
+const eventsHero = eventsHeroEntry.data;
+const eventsHeroVideo = eventsHero.backgroundVideoUrl || eventsHero.backgroundVideo;
 const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   day: "numeric",
   month: "long",
@@ -23,6 +27,21 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   FORM: A branded editorial hero followed by an event grid or a single, clear empty state.
   -->
   <section class="events-hero" aria-labelledby="events-title">
+    {
+      eventsHeroVideo && (
+        <video
+          class="events-hero-video"
+          src={eventsHeroVideo}
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          aria-hidden="true"
+          tabindex="-1"
+        />
+      )
+    }
     <div class="container events-hero-inner">
       <div class="events-hero-copy">
         <h1 id="events-title" class="text-display-xl">Events</h1>
@@ -160,6 +179,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
 
 <style>
   .events-hero {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     min-height: min(650px, 78svh);
@@ -169,7 +190,29 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     overflow: hidden;
   }
 
+  .events-hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: rgba(13, 14, 18, 0.72);
+    content: "";
+  }
+
+  .events-hero-video {
+    position: absolute;
+    z-index: -2;
+    inset: -8px;
+    width: calc(100% + 16px);
+    height: calc(100% + 16px);
+    object-fit: cover;
+    filter: blur(6px) saturate(0.8);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+
   .events-hero-inner {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
     align-items: center;
@@ -371,6 +414,10 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .events-hero-video {
+      display: none;
+    }
+
     .events-hero-copy,
     .events-hero-visual {
       animation: none !important;

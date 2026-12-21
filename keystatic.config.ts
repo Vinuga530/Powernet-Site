@@ -9,7 +9,7 @@ export default config({
     brand: { name: 'Powernet' },
     navigation: {
       'Content': ['events', 'projects', 'services', 'hotlines', 'processSteps'],
-      'Page sections': ['hero', 'homepageAbout'],
+      'Page sections': ['hero', 'eventsHero', 'homepageAbout'],
       'Company details': ['settings', 'stats'],
     },
   },
@@ -261,6 +261,25 @@ export default config({
         backgroundVideoUrl: fields.url({
           label: 'Or Background Video URL (External)',
           description: 'Optional direct link to an MP4 video (e.g. CDN or cloud storage). Overrides video file if provided.',
+        }),
+      },
+    }),
+
+    eventsHero: singleton({
+      label: 'Events Page Hero',
+      path: 'src/content/events-hero/events',
+      format: { data: 'yaml' },
+      entryLayout: 'form',
+      schema: {
+        backgroundVideo: fields.file({
+          label: 'Background Video File (.mp4 / .webm)',
+          description: 'Upload a small video (< 4 MB). For larger videos, upload to /videos/events in the media library and paste its path below.',
+          directory: 'public/videos/events',
+          publicPath: '/videos/events/',
+        }),
+        backgroundVideoUrl: fields.text({
+          label: 'Background Video URL or Path (optional)',
+          description: 'A public MP4 or WebM URL, or a local path such as /videos/events/event-background.mp4. This takes priority over the uploaded file.',
         }),
       },
     }),
