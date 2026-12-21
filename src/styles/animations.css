@@ -39,8 +39,8 @@
 /* section fade */
 .fade-in {
   opacity: 0;
-  transform: translateY(15px);
-  transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(10px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .is-revealed .fade-in,
@@ -49,13 +49,13 @@
   transform: translateY(0);
 }
 
-/* reveal transitions — smooth, fluid rise with gentle spring settle */
+/* reveal transitions — smooth, quiet deceleration */
 .reveal-up {
   opacity: 0;
-  transform: translateY(32px) scale(0.985);
+  transform: translateY(20px);
   transition:
-    opacity  0.75s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity  0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
@@ -204,7 +204,8 @@ button:focus-visible .char-clone {
   .hl-char,
   .process-line,
   .process-line::before,
-  .process-step {
+  .process-step,
+  .stat-land-enter {
     transition: none !important;
     transform: none !important;
     opacity: 1 !important;

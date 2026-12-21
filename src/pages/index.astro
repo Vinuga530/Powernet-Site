@@ -1190,9 +1190,9 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     color: #222;
     cursor: pointer;
     transition:
-      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-      color 0.3s ease,
-      background 0.4s ease;
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.22s ease,
+      background 0.28s ease;
   }
 
   .spec-list li:first-child {
@@ -1200,7 +1200,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
   }
 
   .spec-list li:hover {
-    transform: translateX(12px);
+    transform: translateX(6px);
     color: var(--color-brand, #d62828);
     background: linear-gradient(
       90deg,
@@ -1534,6 +1534,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     font-size: var(--text-h4);
     font-weight: 600;
     color: #ffffff;
+    transition: color 0.2s ease, opacity 0.2s ease;
   }
 
   .cta-info-value:hover {
@@ -1725,10 +1726,12 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--color-brand);
+    transition: color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .location-directions:hover {
     color: var(--color-brand-dark);
+    transform: translateX(2px);
   }
 
   @media (max-width: 600px) {

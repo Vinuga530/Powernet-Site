@@ -81,7 +81,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   </section>
 
   <section class="events-listing container" aria-labelledby="events-listing-title">
-    <div class="events-listing-heading">
+    <div class="events-listing-heading scroll-reveal reveal-up">
       <h2 id="events-listing-title" class="text-display">Event updates</h2>
       <p class="text-body">
         Announcements and recaps from Powernet.
@@ -118,7 +118,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
           ))}
         </div>
       ) : (
-        <div class="events-empty" role="status">
+        <div class="events-empty scroll-reveal reveal-up" role="status">
           <svg
             class="events-empty-icon"
             viewBox="0 0 48 48"
@@ -186,10 +186,26 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     color: rgba(255, 255, 255, 0.78);
   }
 
+  .events-hero-copy {
+    animation: events-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
   .events-hero-visual {
     display: block;
     width: min(100%, 390px);
     justify-self: center;
+    animation: events-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  }
+
+  @keyframes events-rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .events-listing {
@@ -223,6 +239,17 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     border: 1px solid var(--color-border);
     border-radius: 12px;
     background: var(--color-background);
+    transition:
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.2s ease;
+  }
+
+  .event-card:hover,
+  .event-card:focus-within {
+    transform: translateY(-2px);
+    border-color: rgba(0, 0, 0, 0.16);
+    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.1);
   }
 
   .event-image {
@@ -230,6 +257,11 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     width: 100%;
     aspect-ratio: 16 / 10;
     object-fit: cover;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .event-card:hover .event-image {
+    transform: scale(1.02);
   }
 
   .event-card-content {
@@ -335,6 +367,21 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     .events-empty-icon {
       width: 40px;
       height: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .events-hero-copy,
+    .events-hero-visual {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    .event-card,
+    .event-image {
+      transition: none !important;
+      transform: none !important;
     }
   }
 </style>

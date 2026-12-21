@@ -189,6 +189,12 @@ hotlineEntries.sort((a, b) => a.data.order - b.data.order);
     gap: var(--space-md);
     padding: 1.5rem 0 1.5rem 1rem;
     border-top: 1px solid var(--color-border);
+    transition: background-color 0.22s ease;
+  }
+
+  .hotline-item:hover,
+  .hotline-item:focus-within {
+    background-color: rgba(0, 0, 0, 0.015);
   }
 
   .hotline-item:last-child {
@@ -385,20 +391,23 @@ hotlineEntries.sort((a, b) => a.data.order - b.data.order);
     color: var(--color-brand);
     text-decoration: none;
     white-space: nowrap;
-    transition: color 0.2s ease;
+    transition: color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .map-directions:hover {
     color: var(--color-brand-dark);
+    transform: translateX(2px);
   }
 
   /* Accessibility */
   @media (prefers-reduced-motion: reduce) {
+    .hotline-item,
     .hotline-item::before,
     .hotline-phone,
     .office-meta-value,
     .map-directions {
       transition: none !important;
+      transform: none !important;
     }
 
     .reveal-up {
