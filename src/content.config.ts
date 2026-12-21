@@ -101,6 +101,14 @@ const heroCollection = defineCollection({
   }),
 });
 
+const eventsHeroCollection = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: "./src/content/events-hero" }),
+  schema: z.object({
+    backgroundVideo: z.string().nullable().optional(),
+    backgroundVideoUrl: z.string().nullable().optional(),
+  }),
+});
+
 const homepageAboutCollection = defineCollection({
   loader: glob({ pattern: "*.yaml", base: "./src/content/homepage-about" }),
   schema: z.object({
@@ -122,5 +130,6 @@ export const collections = {
   'stats': statsCollection,
   'processSteps': processStepsCollection,
   'hero': heroCollection,
+  'eventsHero': eventsHeroCollection,
   'homepageAbout': homepageAboutCollection,
 };
