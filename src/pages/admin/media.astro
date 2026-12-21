@@ -94,6 +94,7 @@ const usageMap = collectReferencedAssets(srcDir);
 const mediaItems = [];
 
 function determineCategory(relPathSlash) {
+  if (relPathSlash.startsWith('/images/events/')) return 'Events';
   if (relPathSlash.startsWith('/images/projects/')) return 'Projects';
   if (relPathSlash.startsWith('/images/hero/') || relPathSlash.startsWith('/videos/hero/')) return 'Hero Media';
   if (relPathSlash.startsWith('/images/icons/')) return 'Icons';
@@ -264,6 +265,7 @@ const inUseCount = totalCount - unusedCount;
 const totalBytes = mediaItems.reduce((a, m) => a + m.size, 0);
 const unusedBytes = mediaItems.filter((m) => !m.inUse).reduce((a, m) => a + m.size, 0);
 
+const eventsCount = mediaItems.filter((m) => m.category === 'Events').length;
 const projectsCount = mediaItems.filter((m) => m.category === 'Projects').length;
 const heroCount = mediaItems.filter((m) => m.category === 'Hero Media').length;
 const siteAssetsCount = mediaItems.filter((m) => m.category === 'Site Assets' || m.category === 'Icons').length;
@@ -293,7 +295,7 @@ function fmtBytes(b) {
   <header class="header-bar">
     <div class="header-inner">
       <div class="header-brand">
-        <a href="/admin/media" class="brand-link">
+        <a href="/admin" class="brand-link">
           <span class="brand-badge">POWERNET</span>
           <span class="brand-sep">/</span>
           <span class="brand-sub">Media Library</span>
@@ -409,6 +411,10 @@ function fmtBytes(b) {
             <span>All Media</span>
             <span class="tab-count" id="countAll">{totalCount}</span>
           </button>
+          <button class="tab-btn" data-filter="events">
+            <span>Events</span>
+            <span class="tab-count" id="countEvents">{eventsCount}</span>
+          </button>
           <button class="tab-btn" data-filter="projects">
             <span>Projects</span>
             <span class="tab-count" id="countProjects">{projectsCount}</span>
@@ -494,7 +500,7 @@ function fmtBytes(b) {
             </svg>
           </div>
           <h2 class="empty-title">No Media Assets Found</h2>
-          <p class="empty-desc">Uploaded images and videos for Projects, Hero, and Services will appear here.</p>
+          <p class="empty-desc">Uploaded images and videos for Events, Projects, and Hero media will appear here.</p>
           <a href="/keystatic" class="nav-btn nav-btn-primary">Return to Keystatic CMS</a>
         </div>
       ) : (
@@ -860,6 +866,7 @@ function fmtBytes(b) {
             <select id="uploadFolder" class="upload-input">
               <option value="videos/hero">Hero Background Video (/videos/hero/)</option>
               <option value="images/hero">Hero Background Image (/images/hero/)</option>
+              <option value="images/events">Event Images (/images/events/)</option>
               <option value="images/projects">Projects Photo (/images/projects/)</option>
               <option value="images">Site Assets (/images/)</option>
             </select>
@@ -920,6 +927,7 @@ function fmtBytes(b) {
   const statTotalBytes = document.getElementById('statTotalBytes');
   const statUnusedBytes = document.getElementById('statUnusedBytes');
   const countAll = document.getElementById('countAll');
+  const countEvents = document.getElementById('countEvents');
   const countProjects = document.getElementById('countProjects');
   const countHero = document.getElementById('countHero');
   const countSiteAssets = document.getElementById('countSiteAssets');
@@ -1029,6 +1037,8 @@ function fmtBytes(b) {
       let matchesCat = true;
       if (activeFilter === 'unused') {
         matchesCat = !inUse;
+      } else if (activeFilter === 'events') {
+        matchesCat = cat === 'events';
       } else if (activeFilter === 'projects') {
         matchesCat = cat === 'projects';
       } else if (activeFilter === 'hero-media') {
@@ -1106,6 +1116,7 @@ function fmtBytes(b) {
     let inUse = 0;
     let totalB = 0;
     let unusedB = 0;
+    let events = 0;
     let proj = 0;
     let hero = 0;
     let site = 0;
@@ -1119,7 +1130,8 @@ function fmtBytes(b) {
       else unusedB += sz;
       totalB += sz;
 
-      if (cat === 'projects') proj++;
+      if (cat === 'events') events++;
+      else if (cat === 'projects') proj++;
       else if (cat === 'hero-media') hero++;
       else if (cat === 'site-assets' || cat === 'icons') site++;
     });
@@ -1133,6 +1145,7 @@ function fmtBytes(b) {
     if (statUnusedBytes) statUnusedBytes.textContent = `${fmtBytes(unusedB)} reclaimable`;
 
     if (countAll) countAll.textContent = total;
+    if (countEvents) countEvents.textContent = events;
     if (countProjects) countProjects.textContent = proj;
     if (countHero) countHero.textContent = hero;
     if (countSiteAssets) countSiteAssets.textContent = site;
@@ -1849,7 +1862,9 @@ function fmtBytes(b) {
     if (existingRow) existingRow.remove();
 
     const ext = item.fileName.split('.').pop().toUpperCase();
-    const cat = item.path.startsWith('/images/projects/')
+    const cat = item.path.startsWith('/images/events/')
+      ? 'Events'
+      : item.path.startsWith('/images/projects/')
       ? 'Projects'
       : item.path.startsWith('/images/hero/') || item.path.startsWith('/videos/hero/')
         ? 'Hero Media'

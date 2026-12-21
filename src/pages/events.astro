@@ -1,8 +1,8 @@
 ---
-import { Image } from "astro:assets";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { events } from "../data/events";
+import { getEvents } from "../data/events";
 
+const events = await getEvents();
 const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   day: "numeric",
   month: "long",
@@ -93,29 +93,26 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
         <div class="events-grid">
           {events.map((event) => (
             <article class="event-card">
-              <Image
-                src={event.image}
-                alt={event.title}
+              <img
+                src={event.data.image}
+                alt={event.data.title}
                 class="event-image"
-                widths={[480, 720, 960]}
-                sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-                formats={["avif", "webp"]}
-                quality={80}
                 loading="lazy"
+                decoding="async"
               />
               <div class="event-card-content">
-                {(event.category || event.date) && (
+                {(event.data.category || event.data.date) && (
                   <div class="event-meta">
-                    {event.category && <span>{event.category}</span>}
-                    {event.date && (
-                      <time datetime={event.date}>
-                        {dateFormatter.format(new Date(`${event.date}T00:00:00Z`))}
+                    {event.data.category && <span>{event.data.category}</span>}
+                    {event.data.date && (
+                      <time datetime={event.data.date}>
+                        {dateFormatter.format(new Date(`${event.data.date}T00:00:00Z`))}
                       </time>
                     )}
                   </div>
                 )}
-                <h3>{event.title}</h3>
-                {event.description && <p>{event.description}</p>}
+                <h3>{event.data.title}</h3>
+                {event.data.description && <p>{event.data.description}</p>}
               </div>
             </article>
           ))}

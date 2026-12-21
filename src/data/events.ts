@@ -1,12 +1,5 @@
-import type { ImageMetadata } from "astro";
+import { getCollection } from "astro:content";
 
-export interface EventRecord {
-  id: string;
-  title: string;
-  image: ImageMetadata;
-  category?: string;
-  date?: string;
-  description?: string;
+export async function getEvents() {
+  return getCollection("events");
 }
-
-export const events: EventRecord[] = [];

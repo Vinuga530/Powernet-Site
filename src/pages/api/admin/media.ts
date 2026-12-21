@@ -8,7 +8,7 @@ const GITHUB_REPO = 'Vinuga530/Powernet-Site';
 const HERO_YAML_REL = 'src/content/hero/company.yaml';
 const VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov', '.ogg']);
 const ALLOWED_UPLOAD_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.avif', '.mp4', '.webm', '.mov', '.ogg']);
-const ALLOWED_UPLOAD_FOLDERS = new Set(['videos/hero', 'images/hero', 'images/projects', 'images']);
+const ALLOWED_UPLOAD_FOLDERS = new Set(['videos/hero', 'images/hero', 'images/events', 'images/projects', 'images']);
 
 function updateHeroVideoYaml(yamlContent: string, videoPublicPath: string): string {
   const lines = yamlContent.replace(/\r\n/g, '\n').split('\n');
@@ -147,6 +147,7 @@ export const GET: APIRoute = async ({ request, cookies }) => {
   const MEDIA_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.avif', '.mp4', '.webm', '.mov', '.ogg']);
 
   function determineCategory(relPathSlash: string): string {
+    if (relPathSlash.startsWith('/images/events/')) return 'Events';
     if (relPathSlash.startsWith('/images/projects/')) return 'Projects';
     if (relPathSlash.startsWith('/images/hero/') || relPathSlash.startsWith('/videos/hero/')) return 'Hero Media';
     if (relPathSlash.startsWith('/images/icons/')) return 'Icons';

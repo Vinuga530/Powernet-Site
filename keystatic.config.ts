@@ -7,9 +7,51 @@ export default config({
 
   ui: {
     brand: { name: 'Powernet' },
+    navigation: {
+      'Content': ['events', 'projects', 'services', 'hotlines', 'processSteps'],
+      'Page sections': ['hero', 'homepageAbout'],
+      'Company details': ['settings', 'stats'],
+    },
   },
 
   collections: {
+    events: collection({
+      label: 'Events',
+      slugField: 'title',
+      path: 'src/content/events/*',
+      format: { data: 'yaml' },
+      entryLayout: 'form',
+      columns: ['title', 'date', 'category'],
+      schema: {
+        title: fields.slug({
+          name: {
+            label: 'Event Title',
+            description: 'The event name shown on the Events page.',
+          },
+        }),
+        image: fields.image({
+          label: 'Event Image',
+          description: 'Upload an image for this event.',
+          directory: 'public/images/events',
+          publicPath: '/images/events/',
+          validation: { isRequired: true },
+        }),
+        category: fields.text({
+          label: 'Category (optional)',
+          description: 'Only shown when provided.',
+        }),
+        date: fields.date({
+          label: 'Event Date (optional)',
+          description: 'Only shown when provided.',
+        }),
+        description: fields.text({
+          label: 'Description (optional)',
+          description: 'A short summary shown with the event.',
+          multiline: true,
+        }),
+      },
+    }),
+
     projects: collection({
       label: 'Projects',
       slugField: 'title',

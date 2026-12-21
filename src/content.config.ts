@@ -15,6 +15,17 @@ const projectsCollection = defineCollection({
   })
 });
 
+const eventsCollection = defineCollection({
+  loader: glob({ pattern: "*.yaml", base: "./src/content/events" }),
+  schema: z.object({
+    title: z.string(),
+    image: z.string(),
+    category: z.string().nullable().optional(),
+    date: z.string().nullable().optional(),
+    description: z.string().nullable().optional(),
+  })
+});
+
 const servicesCollection = defineCollection({
   loader: glob({ pattern: "*.yaml", base: "./src/content/services" }),
   schema: z.object({
@@ -102,6 +113,7 @@ const homepageAboutCollection = defineCollection({
 });
 
 export const collections = {
+  'events': eventsCollection,
   'projects': projectsCollection,
   'services': servicesCollection,
   'settings': settingsCollection,
