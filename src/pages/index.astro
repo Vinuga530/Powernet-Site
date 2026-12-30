@@ -4,6 +4,7 @@ import { Image, Picture } from "astro:assets";
 import { getCollection, getEntry } from "astro:content";
 import heroImg from "../assets/images/photos/compress bg.webp";
 import ProjectsGallery from "../components/ProjectsGallery.astro";
+import LatestEvents from "../components/LatestEvents.astro";
 import contractIcon from "../assets/images/icons/contract.svg";
 import mapIcon from "../assets/images/icons/map.svg";
 
@@ -123,7 +124,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
 
           <a
             href="#services"
-            class="btn-pill btn-liquid-glass"
+            class="btn-pill btn-frosted"
             aria-label={hero.secondaryButtonLabel}
             id="btn-explore-services"
           >
@@ -564,6 +565,8 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
   <!-- projects showcase -->
   <ProjectsGallery />
 
+  <LatestEvents />
+
   <!-- contact section -->
   <section id="contact" class="section-cta scroll-reveal reveal-up">
     <div class="container cta-grid fade-in">
@@ -737,8 +740,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
       rgba(15, 23, 42, 0.15) 0%,
       rgba(15, 23, 42, 0.5) 100%
     );
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+
     z-index: 1;
   }
 
@@ -750,9 +752,9 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     align-items: center;
     text-align: center;
     padding-inline: 5%;
-    padding-top: 0;
-    padding-bottom: 0;
-    margin-top: 10vh;
+    padding-top: clamp(5.5rem, 12svh, 8rem);
+    padding-bottom: clamp(2rem, 6svh, 4rem);
+    margin-top: 0;
     width: 100%;
     box-sizing: border-box;
   }
@@ -774,7 +776,9 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
 
   .hero-title {
     margin-bottom: 0;
-    --text-display-xl: clamp(3.2rem, 5.2vw, 5.64rem);
+    --text-display-xl: clamp(2.3rem, 5.2vw, 5.64rem);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     line-height: 1.04;
     text-shadow:
       0 4px 16px rgba(0, 0, 0, 0.4),
@@ -1005,6 +1009,17 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     .btn-liquid-glass::after {
       display: none !important;
     }
+  }
+
+  .hero-text-wrapper {
+    animation: hero-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes hero-enter {
+    from { opacity: 0.75; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-text-wrapper { animation: none; }
   }
 
   /* metrics strip */
@@ -1402,7 +1417,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     stroke-linejoin: round;
     opacity: 0.12;
     transition:
-      stroke-dashoffset 1.45s cubic-bezier(0.35, 0.1, 0.25, 1),
+      stroke-dashoffset 0.55s cubic-bezier(0.35, 0.1, 0.25, 1),
       opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
       filter 0.4s ease;
     will-change: stroke-dashoffset, opacity;
@@ -1413,22 +1428,22 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     transition-delay: 80ms;
   }
   .entry-icon .svc-path:nth-child(2) {
-    transition-delay: 260ms;
+    transition-delay: 40ms;
   }
   .entry-icon .svc-path:nth-child(3) {
-    transition-delay: 460ms;
+    transition-delay: 60ms;
   }
   .entry-icon .svc-path:nth-child(4) {
-    transition-delay: 660ms;
+    transition-delay: 80ms;
   }
   .entry-icon .svc-path:nth-child(5) {
-    transition-delay: 860ms;
+    transition-delay: 100ms;
   }
   .entry-icon .svc-path:nth-child(6) {
-    transition-delay: 1060ms;
+    transition-delay: 120ms;
   }
   .entry-icon .svc-path:nth-child(7) {
-    transition-delay: 1260ms;
+    transition-delay: 140ms;
   }
 
   .capability-entry.is-revealed .entry-icon .svc-path,
@@ -1775,9 +1790,9 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
 
   @media (max-width: 768px) {
     .hero-title {
-      font-size: clamp(2rem, 10vw, 3rem) !important;
+      font-size: clamp(1.9rem, 8.5vw, 3rem) !important;
       word-wrap: break-word;
-      hyphens: auto;
+      hyphens: none;
       padding: 0;
       line-height: 1.1;
     }
@@ -1797,7 +1812,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     }
 
     .credibility-strip {
-      padding: 80px 0 var(--space-2xl);
+      padding: var(--space-2xl) 0;
     }
 
     .strip-grid {
@@ -1834,14 +1849,14 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     }
 
     .cta-info-value {
-      word-break: break-all;
+      overflow-wrap: anywhere;
       font-size: 1rem;
     }
   }
 
   @media (max-width: 480px) {
     .hero-title {
-      font-size: clamp(1.8rem, 9vw, 2.4rem) !important;
+      font-size: clamp(1.55rem, 7.5vw, 2.25rem) !important;
     }
 
     .hero-actions {
@@ -1854,15 +1869,24 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     }
 
     .strip-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .strip-item:nth-child(even) {
-      border-left: none;
+    .strip-item {
+      padding: 1.2rem 0.75rem;
+    }
+
+    .strip-desc {
+      font-size: 0.875rem;
+    }
+
+    .strip-value {
+      font-size: clamp(1.35rem, 5vw, 1.75rem);
+      overflow-wrap: anywhere;
     }
 
     .strip-item:first-child {
-      border-top: 1px solid var(--color-border);
+      border-top: 0;
     }
 
     .editorial-capabilities {
@@ -1970,16 +1994,16 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
             (sum, p) => sum + p.length,
             0,
           );
-          const totalDuration = 1400;
+          const totalDuration = 600;
 
           iconData.paths.forEach((p) => {
             const duration = Math.max(
-              250,
+              100,
               (p.length / totalLength) * totalDuration,
             );
             p.el.style.transition = `stroke-dashoffset ${duration}ms cubic-bezier(0.22, 1, 0.36, 1) ${currentDelay}ms`;
             p.el.style.strokeDashoffset = "0";
-            currentDelay += duration - 80;
+            currentDelay += 25;
           });
 
           if (iconData.accent) {
@@ -2000,7 +2024,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
                 svgAnimations.forEach((iconData, index) => {
                   setTimeout(() => {
                     animateIcon(iconData);
-                  }, index * 1700);
+                  }, index * 80);
                 });
               }
             });
@@ -2021,203 +2045,6 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
   }
 
   document.addEventListener("astro:page-load", initPage);
-</script>
-
-<script>
-  /* =====================================================================
-     HERO LETTER STAGGER
-     Splits each .text-reveal-inner inside .hero-title into per-character
-     spans with --char-i, then fires them after the loader has hidden.
-     Uses .hl-char CSS (animations.css) for spring-in.
-     ===================================================================== */
-  const splitHeroLetters = () => {
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const title = document.querySelector<HTMLElement>(".hero-title");
-    if (!title || title.dataset.letterSplit) return;
-    title.dataset.letterSplit = "true";
-
-    if (prefersReduced) {
-      // just ensure text is visible
-      title.querySelectorAll(".text-reveal-inner").forEach((el) => {
-        el.classList.add("is-revealed");
-      });
-      return;
-    }
-
-    let globalCharIndex = 0;
-
-    // Walk each text-reveal-inner (one per line of the headline)
-    title.querySelectorAll(".text-reveal-inner").forEach((wrapper) => {
-      const text = wrapper.textContent || "";
-      wrapper.textContent = "";
-
-      const lineSpan = document.createElement("span");
-      lineSpan.className = "hl-word";
-
-      // keep each word unbroken while allowing line wraps on narrow viewports
-      text.split(" ").forEach((word, wordIdx) => {
-        if (wordIdx > 0) {
-          lineSpan.appendChild(document.createTextNode(" "));
-        }
-        const wordGroup = document.createElement("span");
-        wordGroup.style.display = "inline-block";
-        wordGroup.style.whiteSpace = "nowrap";
-
-        Array.from(word).forEach((char) => {
-          const span = document.createElement("span");
-          span.className = "hl-char";
-          span.textContent = char;
-          span.style.setProperty("--char-i", String(globalCharIndex));
-          wordGroup.appendChild(span);
-          globalCharIndex++;
-        });
-
-        lineSpan.appendChild(wordGroup);
-        globalCharIndex++;
-      });
-
-      wrapper.appendChild(lineSpan);
-      // Make the reveal-inner visible immediately — chars control their own entrance
-      wrapper.classList.add("is-revealed");
-    });
-
-    // Fire chars after first meaningful paint (double-rAF + small buffer)
-    const fire = () => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          title.querySelectorAll<HTMLElement>(".hl-char").forEach((ch) => {
-            ch.classList.add("is-char-visible");
-          });
-        });
-      });
-    };
-
-    // Hook into loader hide or fire immediately if already hidden
-    const loader = document.getElementById("initial-loader");
-    if (loader && !loader.classList.contains("is-hidden")) {
-      const obs = new MutationObserver(() => {
-        if (loader.classList.contains("is-hidden")) {
-          obs.disconnect();
-          setTimeout(fire, 60); // slight extra buffer after fade
-        }
-      });
-      obs.observe(loader, { attributes: true, attributeFilter: ["class"] });
-    } else {
-      setTimeout(fire, 80);
-    }
-  };
-
-  document.addEventListener("DOMContentLoaded", splitHeroLetters);
-  document.addEventListener("astro:page-load", splitHeroLetters);
-  if (document.readyState !== "loading") splitHeroLetters();
-</script>
-
-<script>
-  /* =====================================================================
-     STAT SPRING COUNT-UP WITH OVERSHOOT
-     When each .strip-item enters the viewport:
-     1. The element gets stat-land-enter keyframe (scale 0.88 → 1.05 → 1)
-     2. The numeric .strip-value count-ups to value × 1.05 then snaps to target
-     The overshoot makes numbers feel like they arrived with momentum.
-     ===================================================================== */
-  const initStatCountUp = () => {
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const items = document.querySelectorAll<HTMLElement>(".strip-item");
-    if (!items.length) return;
-
-    const countUp = (el: HTMLElement, target: string, duration: number) => {
-      // Extract numeric part and suffix (e.g. "3000+" → 3000, "+")
-      const match = target.match(/^([0-9,]+)(.*)$/);
-      if (!match) return;
-
-      const numStr = match[1].replace(/,/g, "");
-      const suffix = match[2] || "";
-      const targetNum = parseFloat(numStr);
-      if (isNaN(targetNum)) return;
-
-      // Overshoot: animate to 105% then snap back
-      const overshoot = targetNum * 1.05;
-      const start = performance.now();
-
-      // Phase 1: count to overshoot
-      const phase1 = (now: number) => {
-        const elapsed = now - start;
-        const progress = Math.min(elapsed / (duration * 0.75), 1);
-        // ease-out
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const current = Math.round(overshoot * eased);
-        el.textContent = current.toLocaleString() + suffix;
-
-        if (progress < 1) {
-          requestAnimationFrame(phase1);
-        } else {
-          // Phase 2: spring back from overshoot to target
-          const snapStart = performance.now();
-          const snapDuration = duration * 0.25;
-          const phase2 = (now2: number) => {
-            const snapElapsed = now2 - snapStart;
-            const snapProgress = Math.min(snapElapsed / snapDuration, 1);
-            // spring-like easing
-            const t = snapProgress;
-            const eased2 =
-              t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-            const current2 = Math.round(
-              overshoot - (overshoot - targetNum) * eased2,
-            );
-            el.textContent = current2.toLocaleString() + suffix;
-            if (snapProgress < 1) {
-              requestAnimationFrame(phase2);
-            } else {
-              el.textContent = targetNum.toLocaleString() + suffix;
-            }
-          };
-          requestAnimationFrame(phase2);
-        }
-      };
-      requestAnimationFrame(phase1);
-    };
-
-    const strip = document.querySelector(".credibility-strip");
-    if (!strip) return;
-
-    // Collect target values before observer fires (textContent is set at build time)
-    const itemData = Array.from(items).map((item) => {
-      const valueEl = item.querySelector<HTMLElement>(".strip-value");
-      const raw = valueEl?.textContent?.trim() || "";
-      return { item, valueEl, raw };
-    });
-
-    const obs = new IntersectionObserver(
-      (entries, ob) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          ob.unobserve(entry.target);
-
-          itemData.forEach(({ item, valueEl, raw }, i) => {
-            setTimeout(() => {
-              // Landing spring on the whole stat card
-              item.classList.add("stat-land-enter");
-
-              if (!prefersReduced && valueEl) {
-                countUp(valueEl, raw, 900);
-              }
-            }, i * 120);
-          });
-        });
-      },
-      { threshold: 0.2, rootMargin: "0px 0px -10% 0px" },
-    );
-
-    obs.observe(strip);
-  };
-
-  document.addEventListener("DOMContentLoaded", initStatCountUp);
-  document.addEventListener("astro:page-load", initStatCountUp);
-  if (document.readyState !== "loading") initStatCountUp();
 </script>
 
 <script>
@@ -2248,7 +2075,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const isMobile = window.matchMedia("(max-width: 768px)").matches;
+    const isMobile = window.matchMedia("(max-width: 1024px), (hover: none)").matches;
 
     parallaxEnabled = !prefersReduced && !isMobile;
 
@@ -2264,7 +2091,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
       const sy = parallaxScrollY;
 
       /* hero bg — moves at 30% of scroll speed, so background lags behind */
-      heroBg.style.transform = `translate3d(0, ${sy * 0.3}px, 0)`;
+      heroBg.style.transform = `translate3d(0, ${Math.min(sy * 0.12, 100)}px, 0)`;
 
       /* CTA band — subtle content rise (moves 15% relative to section top) */
       if (ctaSection) {
@@ -2293,7 +2120,7 @@ processStepEntries.sort((a, b) => a.data.order - b.data.order);
 
     /* handle resize — disable on mobile if resized down */
     const onResize = () => {
-      const nowMobile = window.matchMedia("(max-width: 768px)").matches;
+      const nowMobile = window.matchMedia("(max-width: 1024px), (hover: none)").matches;
       if (nowMobile && parallaxEnabled) {
         parallaxEnabled = false;
         /* reset transforms */

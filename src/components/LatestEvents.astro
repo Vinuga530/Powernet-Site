@@ -1,0 +1,63 @@
+---
+import { getEvents } from "../data/events";
+const latestEvents = (await getEvents())
+  .sort((a, b) => String(b.data.date || "").localeCompare(String(a.data.date || "")))
+  .slice(0, 3);
+const formatDate = new Intl.DateTimeFormat("en-LK", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+---
+<section class="latest-events" aria-labelledby="latest-events-title">
+  <div class="container">
+    <div class="latest-heading scroll-reveal reveal-up">
+      <div>
+        <p class="text-label latest-kicker">FROM POWERNET</p>
+        <h2 id="latest-events-title" class="text-display">Latest events &amp; news</h2>
+        <p class="latest-intro">A glimpse of what's happening at Powernet.</p>
+      </div>
+      <a class="latest-all" href="/events">View all events <span aria-hidden="true">↗</span></a>
+    </div>
+    {latestEvents.length > 0 ? (
+      <div class:list={["latest-grid", { "latest-single": latestEvents.length === 1 }]}>
+        {latestEvents.map(({ id, data: event }) => (
+          <article class="latest-card scroll-reveal reveal-up">
+            <a class="latest-link" href={`/events#event-${id}`}>
+              <div class="latest-image"><img src={event.image} alt="" loading="lazy" decoding="async" /></div>
+              <div class="latest-body">
+                <div class="latest-meta">
+                  {event.category && <span>{event.category}</span>}
+                  {event.date && <time datetime={event.date}>{formatDate.format(new Date(`${event.date}T00:00:00Z`))}</time>}
+                </div>
+                <h3>{event.title}</h3>
+                {event.description && <p>{event.description}</p>}
+                <span class="latest-action">View event <span aria-hidden="true">↗</span></span>
+              </div>
+            </a>
+          </article>
+        ))}
+      </div>
+    ) : <p class="latest-empty">No event updates yet. Check back for announcements.</p>}
+  </div>
+</section>
+<style>
+  .latest-events { padding-block: var(--space-2xl); background: var(--color-surface); }
+  .latest-heading { display: flex; justify-content: space-between; align-items: end; gap: 1.25rem; margin-bottom: var(--space-lg); }
+  .latest-kicker { color: var(--color-brand); margin-bottom: .6rem; }
+  .latest-intro { color: var(--color-muted); line-height: 1.5; margin-top: .65rem; }
+  .latest-all, .latest-action { color: var(--color-brand-dark); font-weight: 600; display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+  .latest-all { flex-shrink: 0; border-bottom: 1px solid currentColor; }
+  .latest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-md); }
+  .latest-card { min-width: 0; background: white; border: 1px solid var(--color-border); border-radius: 1rem; overflow: hidden; }
+  .latest-link { display: flex; flex-direction: column; height: 100%; }
+  .latest-image { aspect-ratio: 16 / 10; overflow: hidden; background: #18181b; }
+  .latest-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease-out; }
+  .latest-body { padding: clamp(1.1rem, 2vw, 1.6rem); display: flex; flex-direction: column; align-items: start; gap: .65rem; min-width: 0; flex: 1; }
+  .latest-meta { font-family: var(--font-mono); font-size: .75rem; color: var(--color-muted); display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+  .latest-body h3 { font-size: var(--text-h3); line-height: 1.2; overflow-wrap: anywhere; }
+  .latest-body p { color: var(--color-muted); line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .latest-action { margin-top: auto; }
+  .latest-link:focus-visible { outline-offset: -4px; }
+  .latest-empty { color: var(--color-muted); }
+  @media (min-width: 768px) { .latest-single .latest-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .latest-single .latest-image { aspect-ratio: 16 / 9; } .latest-single .latest-body { justify-content: center; } .latest-single .latest-action { margin-top: .65rem; } }
+  @media (max-width: 600px) { .latest-heading { align-items: start; flex-direction: column; gap: .5rem; } }
+  @media (hover: hover) and (pointer: fine) { .latest-link:hover img { transform: scale(1.025); } .latest-link:hover h3 { color: var(--color-brand-dark); } }
+  @media (prefers-reduced-motion: reduce) { .latest-image img { transition: none; transform: none !important; } }
+</style>
