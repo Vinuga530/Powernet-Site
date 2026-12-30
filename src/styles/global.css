@@ -99,13 +99,12 @@ video {
     background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
     border-color     0.22s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow       0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    transform        0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-  will-change: transform;
+    transform        0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* iOS-style press: instant compress, spring release */
 .btn-pill:active {
-  transform: scale(0.95);
+  transform: scale(0.98);
   transition-duration: 0ms; /* snap down instantly */
   transition-timing-function: linear;
 }
@@ -229,7 +228,7 @@ video {
 }
 
 .btn-liquid-glass:active {
-  transform: scale(0.96) translateY(0);
+  transform: scale(0.98) translateY(0);
   transition-duration: 0ms;
   background: linear-gradient(
     135deg,
@@ -312,8 +311,8 @@ video {
 .btn-pill .nav-char {
   display: inline-block;
   color: inherit;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(var(--char-index) * 20ms);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: 0ms;
 }
 
 /* hover state: layer-top slides up, layer-bottom slides into view */
@@ -347,18 +346,16 @@ button,
 .cta-button,
 a.button {
   transition:
-    transform  0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform  0.22s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.18s ease;
-  will-change: transform;
 }
 
-button:hover,
-.btn:hover,
-.cta-button:hover,
-a.button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  button:hover, .btn:hover, .cta-button:hover, a.button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.12);
+  }
 }
 
 button:active,
@@ -366,25 +363,25 @@ button:active,
 .cta-button:active,
 a.button:active {
   /* instant compress, spring release handled by transition above */
-  transform: scale(0.96) translateY(0);
+  transform: scale(0.98) translateY(0);
   transition-duration: 0ms;
   box-shadow: none;
 }
 
-/* Card hover lift — spring curve, not ease */
+/* Subtle card lift on pointer devices */
 .capability-entry,
 .project-card {
   transition:
-    transform    0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform    0.3s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow   0.25s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.22s ease;
-  will-change: transform;
 }
 
-.capability-entry:hover,
-.project-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.08);
+@media (hover: hover) and (pointer: fine) {
+  .capability-entry:hover, .project-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.08);
+  }
 }
 
 /* Accessibility: respect user motion preferences */

@@ -31,7 +31,7 @@ const navItems = [
     </div>
 
     <div class="original-nav-container">
-      <nav class="desktop-nav">
+      <nav class="desktop-nav" aria-label="Main navigation">
         <ul class="nav-list">
           {
             navItems.map((item) => (
@@ -65,6 +65,7 @@ const navItems = [
         class="mobile-menu-btn hamburger"
         aria-label="Toggle menu"
         aria-expanded="false"
+        aria-controls="mobile-nav-overlay"
       >
         <span class="hamburger-line"></span>
         <span class="hamburger-line"></span>
@@ -95,7 +96,7 @@ const navItems = [
   </div>
 
   <!-- mobile drawer container -->
-  <div id="mobile-nav-overlay" class="mobile-nav nav-links-wrapper" aria-hidden="true">
+  <div id="mobile-nav-overlay" class="mobile-nav nav-links-wrapper" aria-hidden="true" inert>
     <div class="mobile-nav-content">
       <ul class="mobile-nav-list">
         {
@@ -149,8 +150,8 @@ const navItems = [
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     transform: translateY(0);
-    /* Start invisible — settle() JS will reveal after first paint (Duten pattern) */
-    opacity: 0;
+    /* Navigation must be visible from the first paint. */
+    opacity: 1;
     transition:
       opacity   0.3s ease,
       transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
@@ -158,10 +159,10 @@ const navItems = [
       border-color 0.3s ease,
       backdrop-filter 0.3s ease,
       -webkit-backdrop-filter 0.3s ease;
-    pointer-events: none;
+    pointer-events: auto;
   }
 
-  /* once JS marks it settled, it becomes interactive */
+  /* Settled navigation */
   #main-header.is-settled {
     opacity: 1;
     pointer-events: initial;
@@ -314,8 +315,8 @@ const navItems = [
 
   .nav-char {
     display: inline-block;
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: calc(var(--char-index, var(--i)) * 20ms);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: 0ms;
   }
 
   .nav-link:hover .nav-layer-top .nav-char,
@@ -349,7 +350,7 @@ const navItems = [
     background-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
     border-color     0.22s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow       0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    transform        0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform        0.18s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -476,7 +477,7 @@ const navItems = [
       cursor: pointer;
     }
 
-    /* mobile drawer — springs in from above with scale (iOS sheet feel) */
+    /* A compact, scrollable mobile drawer. */
     .mobile-nav,
     .nav-links-wrapper {
       position: fixed;
@@ -484,6 +485,9 @@ const navItems = [
       left: 16px;
       right: 16px;
       width: auto;
+      max-height: calc(100dvh - 88px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 28px 24px;
       background: rgba(13, 14, 18, 0.98);
       backdrop-filter: blur(20px);
@@ -495,13 +499,13 @@ const navItems = [
       flex-direction: column;
       gap: 16px;
       /* starts compressed and above */
-      transform: translateY(-12px) scale(0.96);
+      transform: translateY(-6px);
       opacity: 0;
       pointer-events: none;
       visibility: hidden;
       /* spring curve: feels like iOS sheet snapping in */
       transition:
-        transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
         opacity   0.28s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.3s ease;
       z-index: 9998;
@@ -509,7 +513,7 @@ const navItems = [
 
     .mobile-nav.is-active,
     .nav-links-wrapper.is-active {
-      transform: translateY(0) scale(1);
+      transform: translateY(0);
       opacity: 1;
       pointer-events: auto;
       visibility: visible;
@@ -542,7 +546,7 @@ const navItems = [
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       transition:
         color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -580,6 +584,7 @@ const navItems = [
     .mobile-nav,
     .nav-links-wrapper {
       top: 68px;
+      max-height: calc(100dvh - 80px);
       padding: 24px 18px;
     }
   }
@@ -602,7 +607,7 @@ const navItems = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nav-char {
+    #main-header, .mobile-nav, .nav-links-wrapper, .nav-char {
       transition: none !important;
       transform: none !important;
     }
@@ -637,7 +642,9 @@ const navItems = [
 
     const onScroll = () => {
       /* drawer open lock */
-      if (isMenuOpen) {
+      if (isMenuOpen || header.matches(":focus-within")) {
+        header.classList.remove("is-hidden");
+        header.style.transform = "translate3d(0, 0, 0)";
         lastScrollY = Math.max(window.scrollY, 0);
         ticking = false;
         return;
@@ -699,10 +706,18 @@ const navItems = [
         menuBtn.classList.toggle("is-active", willOpen);
         mobileNav.classList.toggle("is-active", willOpen);
         mobileNav.setAttribute("aria-hidden", String(!willOpen));
+        mobileNav.toggleAttribute("inert", !willOpen);
         if (willOpen) {
           header.classList.remove("is-hidden");
           header.classList.add("is-scrolled");
           header.style.transform = "translate3d(0, 0, 0)";
+        }
+      };
+
+      header.onkeydown = (e) => {
+        if (e.key === "Escape" && isMenuOpen) {
+          toggleMenu(false);
+          menuBtn.focus();
         }
       };
 

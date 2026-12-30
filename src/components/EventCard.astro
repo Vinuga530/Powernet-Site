@@ -24,7 +24,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
 ---
 
 <event-photo-gallery data-photos={JSON.stringify(photos)}>
-  <article class="event-card">
+  <article class="event-card" id={`event-${event.id}`} style="scroll-margin-top: 6rem;">
     <div class="event-image-wrap">
       <img src={image} alt={title} class="event-image" loading="lazy" decoding="async" />
       <span class="photo-badge" aria-hidden="true">
