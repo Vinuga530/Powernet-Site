@@ -136,6 +136,8 @@ const {
         }
       };
 
+      let revealObserver: IntersectionObserver | null = null;
+
       const initBaseLayout = () => {
         /* hero image load check */
         const heroImg = document.querySelector(
@@ -148,75 +150,48 @@ const {
           hideLoader();
         }
 
-        /* ─── Viewport-batched scroll-reveal observer ──────────────────────
-           Elements that intersect within the same rAF tick share an
-           animation "breath" — staggered by 55ms per DOM order.
-           This matches Duten's data-lg-reveal batching.
-        ──────────────────────────────────────────────────────────────────── */
-        const STAGGER_MS = 55;
-        let pendingBatch: Element[] = [];
-        let batchRAF: number | null = null;
-
-        const flushBatch = () => {
-          // Sort by DOM order (closest to viewport top first)
-          pendingBatch.sort((a, b) => {
-            const aTop = a.getBoundingClientRect().top;
-            const bTop = b.getBoundingClientRect().top;
-            return aTop - bTop;
-          });
-
-          pendingBatch.forEach((el, i) => {
-            const delay = i * STAGGER_MS;
-            (el as HTMLElement).style.setProperty(
-              "--stagger-delay",
-              `${delay}ms`,
-            );
-            // double-rAF so the CSS variable is applied before class triggers transition
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                el.classList.add("is-revealed");
-                el.classList.add("is-visible");
-              });
-            });
-          });
-
-          pendingBatch = [];
-          batchRAF = null;
+        // Start revealing just before an element enters the viewport.
+        // A small, capped stagger preserves the motion without leaving long blank gaps.
+        const reveal = (el: Element, delay = 0) => {
+          (el as HTMLElement).style.setProperty("--stagger-delay", `${delay}ms`);
+          el.classList.add("is-revealed", "is-visible");
         };
 
-        const observerOptions = {
-          root: null,
-          rootMargin: "0px 0px -12% 0px",
-          threshold: 0.1,
-        };
+        revealObserver?.disconnect();
+        const targets = document.querySelectorAll(
+          ".scroll-reveal:not(.is-revealed), .reveal-up:not(.is-revealed)",
+        );
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+            !("IntersectionObserver" in window)) {
+          targets.forEach((el) => reveal(el));
+          return;
+        }
 
-        const observer = new IntersectionObserver((entries, obs) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              obs.unobserve(entry.target);
-              pendingBatch.push(entry.target);
-              if (!batchRAF) {
-                batchRAF = requestAnimationFrame(flushBatch);
-              }
-            }
-          });
-        }, observerOptions);
+        revealObserver = new IntersectionObserver((entries, observer) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
 
-        document
-          .querySelectorAll(".scroll-reveal:not(.is-revealed)")
-          .forEach((el) => {
-            // Instantly reveal only if well within the primary viewport on initial mount
-            const rect = el.getBoundingClientRect();
-            if (rect.top < window.innerHeight * 0.75 && rect.bottom > 0) {
-              el.classList.add("is-revealed");
-              el.classList.add("is-visible");
-            } else {
-              observer.observe(el);
-            }
+          visible.forEach((entry, i) => {
+            observer.unobserve(entry.target);
+            reveal(entry.target, Math.min(i * 30, 90));
           });
+        }, {
+          rootMargin: "0px 0px 80px 0px",
+          threshold: 0,
+        });
+
+        targets.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight && rect.bottom > 0) {
+            reveal(el);
+          } else {
+            revealObserver?.observe(el);
+          }
+        });
       };
 
-      document.addEventListener("DOMContentLoaded", initBaseLayout);
+      document.addEventListener("DOMContentLoaded", initBaseLayout, { once: true });
       document.addEventListener("astro:page-load", initBaseLayout);
 
       if (
@@ -228,6 +203,7 @@ const {
 
       // keep embed.im overlays across ClientRouter swaps and clear modal locks
       document.addEventListener("astro:before-swap", (e: any) => {
+        revealObserver?.disconnect();
         document.body.style.overflow = "";
         if (e.newDocument?.body) {
           document

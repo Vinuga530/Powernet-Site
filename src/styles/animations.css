@@ -54,8 +54,8 @@
   opacity: 0;
   transform: translateY(20px);
   transition:
-    opacity  0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity  0.3s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms),
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms);
   will-change: transform, opacity;
 }
 
@@ -70,8 +70,8 @@
   opacity: 0;
   transform: translateY(28px) scale(0.985);
   transition:
-    opacity  0.75s cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms),
-    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms);
+    opacity  0.35s cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms);
   will-change: transform, opacity;
 }
 .reveal-batch.is-visible,
@@ -96,8 +96,8 @@
   opacity: 0;
   transform: translateY(20px);
   transition:
-    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 .is-revealed .process-step,
@@ -105,10 +105,10 @@
   opacity: 1;
   transform: translateY(0);
 }
-.process-step:nth-child(1) { transition-delay: 150ms; }
-.process-step:nth-child(2) { transition-delay: 300ms; }
-.process-step:nth-child(3) { transition-delay: 450ms; }
-.process-step:nth-child(4) { transition-delay: 600ms; }
+.process-step:nth-child(1) { transition-delay: 40ms; }
+.process-step:nth-child(2) { transition-delay: 80ms; }
+.process-step:nth-child(3) { transition-delay: 120ms; }
+.process-step:nth-child(4) { transition-delay: 160ms; }
 
 /* stagger utilities — kept for existing usage */
 .stagger-1 { transition-delay: 0.08s; }
