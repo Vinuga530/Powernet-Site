@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import EventCard from "../components/EventCard.astro";
 import { getEvents } from "../data/events";
 import { getEntry } from "astro:content";
 
@@ -7,12 +8,6 @@ const events = await getEvents();
 const eventsHeroEntry = await getEntry("eventsHero", "events");
 const eventsHero = eventsHeroEntry.data;
 const eventsHeroVideo = eventsHero.backgroundVideoUrl || eventsHero.backgroundVideo;
-const dateFormatter = new Intl.DateTimeFormat("en-LK", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
 ---
 
 <BaseLayout
@@ -23,7 +18,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   THESIS: An honest home for Powernet event announcements, not a fictional event catalogue.
   OWN-WORLD: Powernet charcoal, white, and red with Inter display type and Roboto Mono metadata.
   STORY: Visitors find the event archive; when there is no verified content, the empty state says so.
-  FIRST VIEWPORT: A wide charcoal hero pairs the large Events title and introduction with a restrained calendar illustration.
+  FIRST VIEWPORT: A compact charcoal banner frames the Events title and introduction, leaving room for the event archive.
   FORM: A branded editorial hero followed by an event grid or a single, clear empty state.
   -->
   <section class="events-hero" aria-labelledby="events-title">
@@ -49,53 +44,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
           Find event announcements and recaps from Powernet.
         </p>
       </div>
-
-      <svg
-        class="events-hero-visual"
-        viewBox="0 0 420 340"
-        fill="none"
-        role="img"
-        aria-label="Calendar illustration"
-      >
-        <rect
-          x="75"
-          y="54"
-          width="270"
-          height="232"
-          rx="12"
-          stroke="white"
-          stroke-opacity=".72"
-          stroke-width="2"
-        />
-        <path
-          d="M75 116h270M133 36v38M287 36v38"
-          stroke="white"
-          stroke-opacity=".72"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-        <path d="M98 146h224" stroke="white" stroke-opacity=".2" />
-        <path d="M98 265h224" stroke="white" stroke-opacity=".2" />
-        <path
-          d="M121 167v75M166 167v75M211 167v75M256 167v75M301 167v75"
-          stroke="white"
-          stroke-opacity=".16"
-        />
-        <path
-          d="M98 192h224M98 217h224M98 242h224"
-          stroke="white"
-          stroke-opacity=".16"
-        />
-        <rect x="174" y="169" width="29" height="19" rx="3" fill="#d32f2f" />
-        <path
-          d="M305 90h23"
-          stroke="#d32f2f"
-          stroke-width="4"
-          stroke-linecap="round"
-        />
-        <circle cx="121" cy="90" r="4" fill="white" fill-opacity=".72" />
-        <circle cx="136" cy="90" r="4" fill="white" fill-opacity=".72" />
-      </svg>
     </div>
   </section>
 
@@ -110,31 +58,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     {
       events.length > 0 ? (
         <div class="events-grid">
-          {events.map((event) => (
-            <article class="event-card">
-              <img
-                src={event.data.image}
-                alt={event.data.title}
-                class="event-image"
-                loading="lazy"
-                decoding="async"
-              />
-              <div class="event-card-content">
-                {(event.data.category || event.data.date) && (
-                  <div class="event-meta">
-                    {event.data.category && <span>{event.data.category}</span>}
-                    {event.data.date && (
-                      <time datetime={event.data.date}>
-                        {dateFormatter.format(new Date(`${event.data.date}T00:00:00Z`))}
-                      </time>
-                    )}
-                  </div>
-                )}
-                <h3>{event.data.title}</h3>
-                {event.data.description && <p>{event.data.description}</p>}
-              </div>
-            </article>
-          ))}
+          {events.map((event) => <EventCard event={event} />)}
         </div>
       ) : (
         <div class="events-empty scroll-reveal reveal-up" role="status">
@@ -183,8 +107,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     isolation: isolate;
     display: flex;
     align-items: center;
-    min-height: min(650px, 78svh);
-    padding-block: clamp(8rem, 14vw, 11rem) clamp(4rem, 7vw, 6rem);
+    min-height: clamp(19rem, 40svh, 24rem);
+    padding-block: 7rem 3rem;
     background: #0d0e12;
     color: var(--color-dark-foreground);
     overflow: hidden;
@@ -213,10 +137,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   .events-hero-inner {
     position: relative;
     z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
-    align-items: center;
-    gap: clamp(2rem, 7vw, 7rem);
+    display: block;
   }
 
   .events-hero-copy h1 {
@@ -225,19 +146,21 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
 
   .events-hero-copy p {
     max-width: 34rem;
-    margin: var(--space-lg) 0 0;
+    margin: var(--space-sm) 0 0;
     color: rgba(255, 255, 255, 0.78);
   }
 
   .events-hero-copy {
-    animation: events-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: events-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .events-hero-visual {
+  .events-hero-copy::before {
+    content: "";
     display: block;
-    width: min(100%, 390px);
-    justify-self: center;
-    animation: events-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+    width: 2.75rem;
+    height: 3px;
+    margin-bottom: 1rem;
+    background: var(--color-brand);
   }
 
   @keyframes events-rise {
@@ -252,12 +175,12 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   }
 
   .events-listing {
-    padding-top: var(--space-2xl);
+    padding-top: clamp(2.5rem, 4vw, 4rem);
     padding-bottom: var(--space-2xl);
   }
 
   .events-listing-heading {
-    margin-bottom: var(--space-xl);
+    margin-bottom: clamp(1.5rem, 2.4vw, 2.5rem);
   }
 
   .events-listing-heading h2 {
@@ -274,64 +197,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-lg);
-  }
-
-  .event-card {
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-    background: var(--color-background);
-    transition:
-      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 0.2s ease;
-  }
-
-  .event-card:hover,
-  .event-card:focus-within {
-    transform: translateY(-2px);
-    border-color: rgba(0, 0, 0, 0.16);
-    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.1);
-  }
-
-  .event-image {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .event-card:hover .event-image {
-    transform: scale(1.02);
-  }
-
-  .event-card-content {
-    padding: var(--space-lg);
-  }
-
-  .event-meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-xs);
-    margin-bottom: var(--space-sm);
-    color: var(--color-muted);
-    font-family: var(--font-mono);
-    font-size: var(--text-technical-meta);
-  }
-
-  .event-card h3 {
-    margin: 0;
-    font-size: var(--text-h3);
-    line-height: 1.25;
-  }
-
-  .event-card p {
-    margin: var(--space-sm) 0 0;
-    color: var(--color-muted);
-    line-height: 1.6;
   }
 
   .events-empty {
@@ -362,15 +227,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
   }
 
   @media (max-width: 900px) {
-    .events-hero {
-      min-height: auto;
-    }
-
-    .events-hero-inner {
-      grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr);
-      gap: var(--space-lg);
-    }
-
     .events-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -378,20 +234,12 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
 
   @media (max-width: 640px) {
     .events-hero {
-      padding-top: 8.5rem;
-      padding-bottom: var(--space-xl);
+      min-height: 17rem;
+      padding-block: 6.75rem 2.5rem;
     }
 
-    .events-hero-inner {
-      grid-template-columns: 1fr;
-      gap: var(--space-md);
-    }
-
-    .events-hero-visual {
-      width: min(78%, 280px);
-      justify-self: end;
-      margin-top: -0.5rem;
-      margin-right: 0.25rem;
+    .events-hero-copy h1 {
+      font-size: clamp(2.75rem, 11vw, 3.75rem);
     }
 
     .events-listing {
@@ -418,17 +266,11 @@ const dateFormatter = new Intl.DateTimeFormat("en-LK", {
       display: none;
     }
 
-    .events-hero-copy,
-    .events-hero-visual {
+    .events-hero-copy {
       animation: none !important;
       opacity: 1 !important;
       transform: none !important;
     }
 
-    .event-card,
-    .event-image {
-      transition: none !important;
-      transform: none !important;
-    }
   }
 </style>
