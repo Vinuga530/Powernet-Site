@@ -58,6 +58,10 @@
     transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms);
 }
 
+.scroll-reveal.reveal-up.will-reveal {
+  transition: opacity .3s cubic-bezier(.22,1,.36,1) var(--stagger-delay,0ms), transform .42s cubic-bezier(.22,1,.36,1) var(--stagger-delay,0ms), box-shadow .25s ease, border-color .2s ease;
+}
+
 .reveal-up.will-reveal:not(.is-visible):not(.is-revealed) {
   opacity: 0;
   transform: translateY(12px);
@@ -158,27 +162,26 @@ button:focus-visible .char-clone {
   transform: translateY(-100%);
 }
 
-/* ─── hero letter stagger ───────────────────────────────────
-   Used by JS hero-letter-split. Each .hl-char gets
-   --char-i set inline; the parent .hl-word triggers on .is-split-visible.
-*/
-.hl-word {
-  display: inline;
-  overflow: visible;
-  white-space: normal;
-}
+/* The opening headline moves letter by letter, with a quiet, non-spring easing. */
+.hl-word { display: inline-block; white-space: nowrap; }
 .hl-char {
   display: inline-block;
-  opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity  0.4s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--char-i, 0) * 28ms),
-    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--char-i, 0) * 28ms);
-  will-change: transform, opacity;
+  animation: hero-letter-reveal .72s cubic-bezier(.22, 1, .36, 1) calc(var(--char-i, 0) * 24ms) both;
 }
-.hl-char.is-char-visible {
-  opacity: 1;
-  transform: translateY(0);
+@keyframes hero-letter-reveal {
+  from { opacity: 0; transform: translateY(.45em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 768px) {
+  .hl-char { animation-duration: .52s; animation-delay: calc(var(--char-i, 0) * 18ms); }
+}
+@media (min-width: 769px) and (hover: hover) {
+  .reveal-up, .scroll-reveal.reveal-up.will-reveal {
+    transition: opacity .55s cubic-bezier(.22, 1, .36, 1) var(--stagger-delay, 0ms),
+      transform .68s cubic-bezier(.22, 1, .36, 1) var(--stagger-delay, 0ms),
+      box-shadow .25s ease, border-color .2s ease;
+  }
+  .reveal-up.will-reveal:not(.is-visible):not(.is-revealed) { transform: translateY(23px); }
 }
 
 /* ─── stat count-up overshoot ───────────────────────────────

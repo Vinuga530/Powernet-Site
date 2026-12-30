@@ -137,6 +137,7 @@ const {
           return;
         }
 
+        const desktopMotion = window.matchMedia("(min-width: 769px) and (hover: hover)").matches;
         revealObserver = new IntersectionObserver((entries, observer) => {
           const visible = entries
             .filter((entry) => entry.isIntersecting)
@@ -144,16 +145,16 @@ const {
 
           visible.forEach((entry, i) => {
             observer.unobserve(entry.target);
-            reveal(entry.target, Math.min(i * 30, 90));
+            reveal(entry.target, Math.min(i * (desktopMotion ? 55 : 30), desktopMotion ? 125 : 90));
           });
         }, {
-          rootMargin: "0px 0px 80px 0px",
-          threshold: 0,
+          rootMargin: desktopMotion ? "0px 0px -6% 0px" : "0px 0px 50px 0px",
+          threshold: desktopMotion ? 0.025 : 0,
         });
 
         targets.forEach((el) => {
           const rect = el.getBoundingClientRect();
-          if (rect.top < window.innerHeight + 80) {
+          if (rect.top < window.innerHeight + (desktopMotion ? 0 : 50)) {
             reveal(el);
           } else {
             el.classList.add("will-reveal");

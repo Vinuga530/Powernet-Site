@@ -108,8 +108,8 @@ const navLinks = [
 <style>
   .footer {
     background-color: var(--color-surface);
-    padding-top: var(--space-2xl);
-    margin-top: var(--space-3xl);
+    padding-top: clamp(1.75rem, 3.5vw, 3rem);
+    margin-top: clamp(1.25rem, 4vw, 3.5rem);
     overflow: hidden;
   }
 
@@ -118,14 +118,14 @@ const navLinks = [
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: var(--space-xl);
-    padding-bottom: var(--space-2xl);
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
   }
 
   .footer-col {
     display: flex;
     flex-direction: column;
-    gap: var(--space-md);
+    gap: .85rem;
   }
 
   /* -- identity column -- */
@@ -138,8 +138,8 @@ const navLinks = [
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     border: 1px solid var(--color-border);
     color: var(--color-foreground);
@@ -195,7 +195,9 @@ const navLinks = [
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: .65rem;
+    margin: 0;
+    padding: 0;
   }
 
   .footer-nav a {
@@ -216,7 +218,7 @@ const navLinks = [
   .footer-cta {
     display: flex;
     align-items: center;
-    gap: var(--space-lg);
+    gap: .7rem;
   }
 
   .footer-cta-btn {
@@ -226,7 +228,7 @@ const navLinks = [
   .cta-bracket {
     display: flex;
     align-items: center;
-    height: 100px;
+    height: 62px;
   }
 
   .cta-bracket-left {
@@ -238,16 +240,16 @@ const navLinks = [
   }
 
   .dot-grid {
-    width: 64px;
-    height: 100px;
+    width: 32px;
+    height: 62px;
     background-image: radial-gradient(var(--color-border) 1.4px, transparent 1.4px);
     background-size: 11px 11px;
     opacity: 0.9;
   }
 
   .bracket-curve {
-    width: 24px;
-    height: 100px;
+    width: 16px;
+    height: 62px;
     overflow: visible;
   }
 
@@ -264,8 +266,8 @@ const navLinks = [
     justify-content: center;
     text-align: center;
     gap: var(--space-md);
-    padding-top: var(--space-lg);
-    padding-bottom: var(--space-lg);
+    padding-top: .85rem;
+    padding-bottom: .85rem;
     border-top: 1px solid var(--color-border);
   }
 
@@ -277,7 +279,8 @@ const navLinks = [
   .footer-watermark {
     position: relative;
     background-color: #0d0e12;
-    padding-top: 0.15em;
+    padding: .12em 0 .1em;
+    font-size: clamp(2.75rem, 10.5vw, 8rem);
     user-select: none;
     white-space: nowrap;
     overflow: hidden;
@@ -290,8 +293,8 @@ const navLinks = [
     text-align: center;
     font-family: var(--font-sans);
     font-weight: 800;
-    font-size: clamp(6rem, 16vw, 14rem);
-    line-height: 0.78;
+    font-size: inherit;
+    line-height: .95;
     letter-spacing: -0.03em;
     white-space: nowrap;
     user-select: none;
@@ -299,7 +302,7 @@ const navLinks = [
 
   .footer-watermark-base {
     display: block;
-    color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.14);
     user-select: none;
   }
 
@@ -321,16 +324,27 @@ const navLinks = [
     background-clip: text;
     -webkit-text-fill-color: transparent;
     opacity: 0;
-    will-change: mask-image, -webkit-mask-image, opacity;
+    --glow-x: 50%;
+    --glow-y: 50%;
+    --glow-radius: clamp(56px, 12vw, 155px);
+    mask-image: radial-gradient(circle var(--glow-radius) at var(--glow-x) var(--glow-y), black 15%, transparent 100%);
+    transition: opacity .4s cubic-bezier(.22, 1, .36, 1);
+  }
+  .footer-watermark.is-glowing .footer-watermark-glow { opacity: 1; }
+  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .footer-watermark-glow { display: none; }
   }
 
   /* ===== responsive ===== */
   @media (max-width: 1024px) {
+    .cta-bracket { display: none; }
+  }
+  @media (max-width: 700px) {
     .footer-top {
       grid-template-columns: 1fr;
       justify-items: center;
       text-align: center;
-      gap: var(--space-2xl);
+      gap: 1.4rem;
     }
 
     .footer-identity,
@@ -357,23 +371,25 @@ const navLinks = [
     }
 
     .footer-watermark-wrapper {
-      font-size: clamp(3.2rem, 17vw, 6rem);
+      font-size: inherit;
     }
 
     .footer-email {
-      word-break: break-all;
+      overflow-wrap: anywhere;
       font-size: 1.1rem;
     }
   }
 
   @media (max-width: 480px) {
     .footer-top {
-      gap: var(--space-xl);
+      gap: 1rem;
     }
 
     .footer-nav ul {
-      gap: var(--space-xs);
+      gap: .15rem .75rem;
+      width: 100%;
     }
+    .footer-nav ul li { flex: 0 1 calc(33.333% - .75rem); text-align: center; }
 
     .footer-bottom-bar {
       gap: var(--space-sm);
@@ -383,154 +399,59 @@ const navLinks = [
 </style>
 
 <script>
-  /* =====================================================================
-     FOOTER WATERMARK FLUID REVEAL ENGINE
-     - Dual-DOM layer architecture: 100.0% pixel-perfect coincidence
-     - Zero canvas misalignment or baseline drift across all screens
-     - iOS-level fluid water spring lag with dynamic teardrop stretch
-     - Multi-node organic liquid diffusion mask
-     - Zero idle CPU usage (RAF loop halts when liquid settles)
-     ===================================================================== */
-  let watermarkRAF: number | null = null;
-  let watermarkCleanup: (() => void) | null = null;
-
-  const initWatermarkReveal = () => {
-    if (watermarkCleanup) {
-      watermarkCleanup();
-      watermarkCleanup = null;
-    }
-    if (watermarkRAF) {
-      cancelAnimationFrame(watermarkRAF);
-      watermarkRAF = null;
-    }
-
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (prefersReduced) return;
-
-    const watermarkEl = document.querySelector<HTMLElement>(".footer-watermark");
-    const wrapper = watermarkEl?.querySelector<HTMLElement>(".footer-watermark-wrapper");
-    const glowEl = watermarkEl?.querySelector<HTMLElement>(".footer-watermark-glow");
-    if (!watermarkEl || !wrapper || !glowEl) return;
-
-    // Chain of liquid nodes: node 0 chases the pointer, each next node chases the one before it.
-    const TAU = [0.07, 0.12, 0.18, 0.26]; // seconds: follow time constant per node
-    const SCALE = [1, 0.78, 0.58, 0.4]; // node radius relative to the head
-    const nodes = TAU.map(() => ({ x: 0, y: 0 }));
-
-    let targetX = 0;
-    let targetY = 0;
-    let presence = 0; // 0 = no liquid, 1 = full size
-    let last = 0;
-    let isInside = false;
-    let isAnimating = false;
-
-    const circle = (x: number, y: number, r: number) =>
-      `radial-gradient(circle ${r}px at ${x}px ${y}px, #000 ${r - 1.5}px, transparent ${r}px)`;
-
-    const updateFluidMask = (now: number) => {
-      const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
+  // A single softly-following radial highlight, only on fine pointer devices.
+  let cleanup: (() => void) | null = null;
+  const initWatermark = () => {
+    cleanup?.();
+    cleanup = null;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+    const band = document.querySelector<HTMLElement>(".footer-watermark");
+    const wrapper = band?.querySelector<HTMLElement>(".footer-watermark-wrapper");
+    const glow = band?.querySelector<HTMLElement>(".footer-watermark-glow");
+    if (!band || !wrapper || !glow) return;
+    let x = 0, y = 0, targetX = 0, targetY = 0;
+    let frame = 0, last = 0, active = false;
+    const paint = () => {
+      glow.style.setProperty("--glow-x", `${x}px`);
+      glow.style.setProperty("--glow-y", `${y}px`);
+    };
+    const tick = (now: number) => {
+      frame = 0;
+      if (!active) return;
+      const alpha = 1 - Math.exp(-Math.min((now - last) / 1000, .05) / .09);
       last = now;
-      const ease = (tau: number) => 1 - Math.exp(-dt / tau);
-
-      nodes[0].x += (targetX - nodes[0].x) * ease(TAU[0]);
-      nodes[0].y += (targetY - nodes[0].y) * ease(TAU[0]);
-      for (let i = 1; i < nodes.length; i++) {
-        nodes[i].x += (nodes[i - 1].x - nodes[i].x) * ease(TAU[i]);
-        nodes[i].y += (nodes[i - 1].y - nodes[i].y) * ease(TAU[i]);
-      }
-      presence += ((isInside ? 1 : 0) - presence) * ease(0.12);
-
+      x += (targetX - x) * alpha;
+      y += (targetY - y) * alpha;
+      if (Math.hypot(targetX - x, targetY - y) < .5) { x = targetX; y = targetY; paint(); return; }
+      paint();
+      frame = requestAnimationFrame(tick);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
       const rect = wrapper.getBoundingClientRect();
-      const headR = Math.max(48, Math.min(rect.width * 0.055, 90)) * presence;
-      const radius = (i: number) =>
-        headR * SCALE[i] * (1 + 0.035 * Math.sin(now / 160 + i * 1.7));
-
-      const layers: string[] = [];
-      const add = (x: number, y: number, r: number) => {
-        if (r >= 2) layers.push(circle(x, y, r));
-      };
-
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        const rA = radius(i);
-        add(a.x, a.y, rA);
-        if (i === nodes.length - 1) break;
-
-        // Fill the gap to the next droplet with circles that pinch in the middle (surface-tension neck).
-        const b = nodes[i + 1];
-        const rB = radius(i + 1);
-        const gap = Math.hypot(b.x - a.x, b.y - a.y);
-        const steps = Math.min(5, Math.ceil(gap / (rB * 0.6)));
-        const neck = Math.max(0.5, 1 - gap / (rA * 6));
-        for (let s = 1; s < steps; s++) {
-          const t = s / steps;
-          const r = (rA + (rB - rA) * t) * (1 - (1 - neck) * Math.sin(Math.PI * t));
-          add(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, r);
-        }
-      }
-
-      if (layers.length) {
-        const mask = layers.join(",");
-        glowEl.style.webkitMaskImage = mask;
-        glowEl.style.maskImage = mask;
-        glowEl.style.opacity = "1";
-      } else {
-        glowEl.style.opacity = "0";
-      }
-
-      if (!isInside && presence < 0.05) {
-        glowEl.style.opacity = "0";
-        isAnimating = false;
-        watermarkRAF = null;
-        return;
-      }
-      watermarkRAF = requestAnimationFrame(updateFluidMask);
+      targetX = event.clientX - rect.left;
+      targetY = event.clientY - rect.top;
+      if (!active) { active = true; x = targetX; y = targetY; paint(); band.classList.add("is-glowing"); }
+      if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
     };
-
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = wrapper.getBoundingClientRect();
-      targetX = e.clientX - rect.left;
-      targetY = e.clientY - rect.top;
-      isInside = true;
-
-      if (!isAnimating) {
-        // A new droplet spawns at the cursor and grows from there.
-        for (const n of nodes) {
-          n.x = targetX;
-          n.y = targetY;
-        }
-        presence = 0.1;
-        last = performance.now();
-        glowEl.style.opacity = "1";
-        isAnimating = true;
-        watermarkRAF = requestAnimationFrame(updateFluidMask);
-      }
+    const leave = () => {
+      active = false;
+      band.classList.remove("is-glowing");
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
     };
-
-    const onPointerLeave = () => {
-      isInside = false;
-    };
-
-    watermarkEl.addEventListener("pointermove", onPointerMove, { passive: true });
-    watermarkEl.addEventListener("pointerleave", onPointerLeave, { passive: true });
-
-    watermarkCleanup = () => {
-      if (watermarkRAF) {
-        cancelAnimationFrame(watermarkRAF);
-        watermarkRAF = null;
-      }
-      watermarkEl.removeEventListener("pointermove", onPointerMove);
-      watermarkEl.removeEventListener("pointerleave", onPointerLeave);
-      isAnimating = false;
+    band.addEventListener("pointermove", move, { passive: true });
+    band.addEventListener("pointerleave", leave, { passive: true });
+    band.addEventListener("pointercancel", leave, { passive: true });
+    cleanup = () => {
+      leave();
+      band.removeEventListener("pointermove", move);
+      band.removeEventListener("pointerleave", leave);
+      band.removeEventListener("pointercancel", leave);
     };
   };
-
-  document.addEventListener("astro:page-load", initWatermarkReveal);
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initWatermarkReveal, { once: true });
-  } else {
-    initWatermarkReveal();
-  }
+  document.addEventListener("astro:before-swap", () => { cleanup?.(); cleanup = null; });
+  document.addEventListener("astro:page-load", initWatermark);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initWatermark, { once: true });
+  else initWatermark();
 </script>

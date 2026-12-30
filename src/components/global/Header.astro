@@ -31,7 +31,7 @@ const navItems = [
     </div>
 
     <div class="original-nav-container">
-      <nav class="desktop-nav">
+      <nav class="desktop-nav" aria-label="Main navigation">
         <ul class="nav-list">
           {
             navItems.map((item) => (
@@ -65,6 +65,7 @@ const navItems = [
         class="mobile-menu-btn hamburger"
         aria-label="Toggle menu"
         aria-expanded="false"
+        aria-controls="mobile-nav-overlay"
       >
         <span class="hamburger-line"></span>
         <span class="hamburger-line"></span>
@@ -95,7 +96,7 @@ const navItems = [
   </div>
 
   <!-- mobile drawer container -->
-  <div id="mobile-nav-overlay" class="mobile-nav nav-links-wrapper" aria-hidden="true">
+  <div id="mobile-nav-overlay" class="mobile-nav nav-links-wrapper" aria-hidden="true" inert>
     <div class="mobile-nav-content">
       <ul class="mobile-nav-list">
         {
@@ -705,6 +706,7 @@ const navItems = [
         menuBtn.classList.toggle("is-active", willOpen);
         mobileNav.classList.toggle("is-active", willOpen);
         mobileNav.setAttribute("aria-hidden", String(!willOpen));
+        mobileNav.toggleAttribute("inert", !willOpen);
         if (willOpen) {
           header.classList.remove("is-hidden");
           header.classList.add("is-scrolled");
