@@ -21,6 +21,10 @@ const eventsCollection = defineCollection({
   schema: z.object({
     title: z.string(),
     image: z.string(),
+    gallery: z.array(z.object({
+      image: z.string(),
+      alt: z.string().nullable().optional(),
+    })).default([]),
     category: z.string().nullable().optional(),
     // Keystatic writes unquoted YAML dates; Astro's YAML loader can parse those as Date objects.
     // Keep the date-only ISO string consumed by the Events template regardless of YAML quoting.

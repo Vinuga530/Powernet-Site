@@ -1,0 +1,393 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  event: CollectionEntry<"events">;
+}
+
+const { event } = Astro.props;
+const { title, image, gallery, category, date, description } = event.data;
+const photos = [
+  { src: image, alt: title },
+  ...gallery.map((photo, index) => ({
+    src: photo.image,
+    alt: photo.alt?.trim() || `${title}, photo ${index + 2}`,
+  })),
+].filter((photo, index, all) => all.findIndex((item) => item.src === photo.src) === index);
+const dialogId = `event-gallery-${event.id}`;
+const dateFormatter = new Intl.DateTimeFormat("en-LK", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+---
+
+<event-photo-gallery data-photos={JSON.stringify(photos)}>
+  <article class="event-card">
+    <div class="event-image-wrap">
+      <img src={image} alt={title} class="event-image" loading="lazy" decoding="async" />
+      <span class="photo-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
+          <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
+          <path d="m3 16 5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="16" cy="9" r="1.5" fill="currentColor"/>
+        </svg>
+        {photos.length} {photos.length === 1 ? "photo" : "photos"}
+      </span>
+    </div>
+    <div class="event-card-content">
+      {(category || date) && (
+        <div class="event-meta">
+          {category && <span>{category}</span>}
+          {date && <time datetime={date}>{dateFormatter.format(new Date(`${date}T00:00:00Z`))}</time>}
+        </div>
+      )}
+      <h3><a href={image} class="event-open" aria-haspopup="dialog" aria-controls={dialogId} aria-label={`View photos of ${title}`}>{title}</a></h3>
+      {description && <p>{description}</p>}
+      <span class="event-action" aria-hidden="true">{photos.length > 1 ? "VIEW GALLERY" : "VIEW PHOTO"} <span>↗</span></span>
+    </div>
+  </article>
+  <dialog id={dialogId} class="gallery-dialog" role="dialog" aria-modal="true" aria-labelledby={`${dialogId}-title`}>
+    <div class="gallery-header">
+      <div>
+        <p class="gallery-eyebrow">POWERNET / EVENTS</p>
+        <h2 id={`${dialogId}-title`}>{title}</h2>
+      </div>
+      <button type="button" class="gallery-close gallery-button" aria-label="Close photo gallery" autofocus>×</button>
+    </div>
+    <div class="gallery-stage">
+      <img class="gallery-image" src={photos[0].src} alt={photos[0].alt} loading="lazy" decoding="async" />
+    </div>
+    <div class="gallery-controls">
+      <button type="button" class="gallery-button gallery-arrow gallery-prev" aria-label="Previous photo" disabled={photos.length < 2}>←</button>
+      <p class="gallery-counter" role="status" aria-live="polite">1 / {photos.length}</p>
+      <button type="button" class="gallery-button gallery-arrow gallery-next" aria-label="Next photo" disabled={photos.length < 2}>→</button>
+    </div>
+  </dialog>
+</event-photo-gallery>
+
+<script>
+  class EventPhotoGallery extends HTMLElement {
+    private lifecycle?: AbortController;
+    connectedCallback() {
+      if (this.lifecycle) return;
+      const dialog = this.querySelector<HTMLDialogElement>("dialog");
+      const link = this.querySelector<HTMLAnchorElement>(".event-open");
+      const image = this.querySelector<HTMLImageElement>(".gallery-image");
+      const counter = this.querySelector<HTMLElement>(".gallery-counter");
+      const previous = this.querySelector<HTMLButtonElement>(".gallery-prev");
+      const next = this.querySelector<HTMLButtonElement>(".gallery-next");
+      const close = this.querySelector<HTMLButtonElement>(".gallery-close");
+      if (!dialog || !link || !image || !counter || !previous || !next || !close || typeof dialog.showModal !== "function") return;
+
+      let photos: { src: string; alt: string }[];
+      try {
+        photos = JSON.parse(this.dataset.photos || "[]");
+      } catch {
+        return;
+      }
+      if (!photos.length) return;
+
+      this.lifecycle = new AbortController();
+      const { signal } = this.lifecycle;
+      let active = 0;
+      const show = (index: number) => {
+        active = (index + photos.length) % photos.length;
+        image.src = photos[active].src;
+        image.alt = photos[active].alt;
+        counter.textContent = `${active + 1} / ${photos.length}`;
+      };
+
+      link.addEventListener("click", (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        show(0);
+        dialog.showModal();
+        close.focus();
+      }, { signal });
+      previous.addEventListener("click", () => show(active - 1), { signal });
+      next.addEventListener("click", () => show(active + 1), { signal });
+      close.addEventListener("click", () => dialog.close(), { signal });
+      dialog.addEventListener("click", (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+      }, { signal });
+      dialog.addEventListener("keydown", (event) => {
+        if (photos.length < 2) return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          // Preserve directional focus navigation on remote-controlled TVs.
+          if (window.matchMedia("(min-width: 1024px) and (hover: none)").matches) return;
+          event.preventDefault();
+          show(active + (event.key === "ArrowRight" ? 1 : -1));
+        }
+      }, { signal });
+      dialog.addEventListener("close", () => {
+        if (this.isConnected) link.focus({ preventScroll: true });
+      }, { signal });
+
+      // A horizontal swipe changes photos without disabling vertical touch scrolling.
+      let touch: { x: number; y: number } | null = null;
+      image.addEventListener("touchstart", (event) => {
+        const point = event.changedTouches[0];
+        touch = point ? { x: point.clientX, y: point.clientY } : null;
+      }, { passive: true, signal });
+      image.addEventListener("touchend", (event) => {
+        const point = event.changedTouches[0];
+        if (touch && point && photos.length > 1) {
+          const dx = point.clientX - touch.x;
+          const dy = point.clientY - touch.y;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) show(active + (dx < 0 ? 1 : -1));
+        }
+        touch = null;
+      }, { passive: true, signal });
+      image.addEventListener("touchcancel", () => { touch = null; }, { signal });
+    }
+
+    disconnectedCallback() {
+      this.lifecycle?.abort();
+      this.lifecycle = undefined;
+    }
+  }
+  if (!customElements.get("event-photo-gallery")) customElements.define("event-photo-gallery", EventPhotoGallery);
+</script>
+
+<style>
+  event-photo-gallery {
+    display: block;
+    min-width: 0;
+  }
+
+  .event-card {
+    position: relative;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-background);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+  }
+
+  .event-card:hover,
+  .event-card:focus-within {
+    transform: translateY(-2px);
+    border-color: rgba(0, 0, 0, 0.16);
+    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.1);
+  }
+
+  .event-card:focus-within {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 4px;
+  }
+
+  .event-image-wrap {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .event-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .event-card:hover .event-image {
+    transform: scale(1.025);
+  }
+
+  .photo-badge {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(13, 14, 18, 0.88);
+    color: white;
+    font: 500 0.75rem var(--font-mono);
+  }
+
+  .event-card-content {
+    padding: var(--space-lg);
+  }
+
+  .event-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-sm);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-technical-meta);
+  }
+
+  .event-card h3 {
+    margin: 0;
+    font-size: var(--text-h3);
+    line-height: 1.25;
+  }
+
+  .event-open::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .event-card p {
+    margin: var(--space-sm) 0 0;
+    color: var(--color-muted);
+    line-height: 1.6;
+  }
+
+  .event-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: var(--space-md);
+    color: var(--color-brand-dark);
+    font: 600 var(--text-label) var(--font-mono);
+    letter-spacing: .04em;
+  }
+
+  .event-action span {
+    font-size: 1rem;
+  }
+
+  .gallery-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(calc(100% - 2rem), 980px);
+    max-height: calc(100% - 2rem);
+    overflow: auto;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 16px;
+    background: #0d0e12;
+    color: var(--color-dark-foreground);
+    padding: clamp(1rem, 2.5vw, 2rem);
+    box-shadow: 0 24px 80px rgba(0,0,0,.3);
+  }
+
+  .gallery-dialog[open] {
+    display: block;
+    animation: gallery-in .22s cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .gallery-dialog::backdrop {
+    background: rgba(9, 9, 11, .82);
+    backdrop-filter: blur(5px);
+  }
+
+  :global(body:has(.gallery-dialog[open])) {
+    overflow: hidden;
+  }
+
+  .gallery-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .gallery-eyebrow {
+    margin: 0 0 .45rem;
+    color: #f68b8b;
+    font: 500 .72rem var(--font-mono);
+    letter-spacing: .08em;
+  }
+
+  .gallery-header h2 {
+    margin: 0;
+    font-size: var(--text-h2);
+    line-height: 1.2;
+  }
+
+  .gallery-stage {
+    display: grid;
+    place-items: center;
+    background: #07080b;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .gallery-image {
+    display: block;
+    width: 100%;
+    height: min(55svh, 520px);
+    object-fit: contain;
+  }
+
+  .gallery-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    margin-top: 1rem;
+  }
+
+  .gallery-button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid rgba(255,255,255,.24);
+    border-radius: 999px;
+    background: rgba(255,255,255,.08);
+    color: white;
+    font: inherit;
+    font-size: 1.35rem;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease;
+  }
+
+  .gallery-button:not(:disabled):hover {
+    background: var(--color-brand-dark);
+    border-color: var(--color-brand-dark);
+  }
+
+  .gallery-button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
+
+  .gallery-button:disabled {
+    opacity: .28;
+    cursor: default;
+  }
+
+  .gallery-counter {
+    margin: 0;
+    min-width: 4rem;
+    text-align: center;
+    font: 500 .9rem var(--font-mono);
+  }
+
+  @keyframes gallery-in {
+    from { opacity: 0; transform: translateY(8px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @media (max-width: 640px) {
+    .gallery-dialog {
+      width: calc(100% - 1rem);
+      max-height: calc(100% - 1rem);
+      border-radius: 12px;
+    }
+    .gallery-image { height: min(50svh, 410px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gallery-dialog[open] { animation: none; }
+    .event-card, .event-image, .gallery-button { transition: none; transform: none !important; }
+  }
+</style>

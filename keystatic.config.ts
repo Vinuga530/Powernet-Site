@@ -30,12 +30,30 @@ export default config({
           },
         }),
         image: fields.image({
-          label: 'Event Image',
-          description: 'Upload an image for this event.',
+          label: 'Cover Image',
+          description: 'The main photo shown on the Events card.',
           directory: 'public/images/events',
           publicPath: '/images/events/',
           validation: { isRequired: true },
         }),
+        gallery: fields.array(
+          fields.object({
+            image: fields.image({
+              label: 'Photo',
+              directory: 'public/images/events',
+              publicPath: '/images/events/',
+              validation: { isRequired: true },
+            }),
+            alt: fields.text({
+              label: 'Photo description (optional)',
+              description: 'Describe this photo for visitors using screen readers.',
+            }),
+          }),
+          {
+            label: 'Gallery Photos (optional)',
+            itemLabel: (props) => props.fields.alt.value || 'Gallery photo',
+          },
+        ),
         category: fields.text({
           label: 'Category (optional)',
           description: 'Only shown when provided.',
